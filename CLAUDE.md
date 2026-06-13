@@ -8,7 +8,7 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 
 ## Current completed phase
 
-**CCC-2A** — First deterministic scenario. Uncertain-signal-quality lifecycle implemented and verified. In-memory session store. 60 automated tests passing.
+**CCC-2B** — Second deterministic scenario. Routine signal documentation lifecycle implemented and verified. In-memory session store. 136 automated tests passing.
 
 ## Mandatory reading order
 
@@ -19,7 +19,8 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 5. `docs/verification-plan.md`
 6. `docs/product-brief.md`
 7. `docs/ccc-2a-uncertain-signal.md`
-8. `README.md`
+8. `docs/ccc-2b-routine-signal-documentation.md`
+9. `README.md`
 
 ## Four-D operating rules
 

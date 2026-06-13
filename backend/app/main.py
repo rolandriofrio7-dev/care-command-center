@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from app.scenarios.router import router as scenarios_router
+from app.scenarios.routine_router import router as routine_router
 
 app = FastAPI(
     title="Care Command Center",
@@ -10,6 +11,7 @@ app = FastAPI(
 )
 
 app.include_router(scenarios_router, prefix="/api/v1", tags=["CCC-2A Scenario"])
+app.include_router(routine_router, prefix="/api/v1", tags=["CCC-2B Routine Scenario"])
 
 
 class HealthResponse(BaseModel):
@@ -29,5 +31,5 @@ def get_health() -> HealthResponse:
         data_mode="synthetic_only",
         diagnostic=False,
         ai_required=False,
-        implemented_phase="CCC-2A",
+        implemented_phase="CCC-2B",
     )

@@ -4,7 +4,7 @@ A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or fami
 
 ## Current status
 
-**CCC-2A — First deterministic scenario.** Uncertain-signal-quality lifecycle implemented, tested (60 tests), and verified. In-memory session store. No frontend, no persistence, no AI provider.
+**CCC-2B — Second deterministic scenario.** Routine signal documentation lifecycle implemented, tested (136 tests), and verified. In-memory session store. No frontend, no persistence, no AI provider.
 
 ## Safety disclaimer
 
@@ -12,8 +12,11 @@ This project uses only synthetic demonstration data. It is not a medical device,
 
 ## Current implemented capability
 
-- `GET /health` — returns system status, data mode, and current implemented phase (`CCC-2A`)
+- `GET /health` — returns system status, data mode, and current implemented phase (`CCC-2B`)
 - `GET /docs` — FastAPI interactive API documentation
+
+**CCC-2A: Uncertain signal quality (9 endpoints)**
+
 - `POST /api/v1/scenario-sessions` — create a new uncertain-signal-quality demonstration session
 - `GET /api/v1/scenario-sessions/{id}` — retrieve session state and append-only audit history
 - `POST /api/v1/scenario-sessions/{id}/advance` — advance the deterministic scenario signal (two valid calls per session)
@@ -24,7 +27,19 @@ This project uses only synthetic demonstration data. It is not a medical device,
 - `GET /api/v1/scenario-sessions/{id}/summary` — retrieve structured contact-preparation summary (idempotent)
 - `POST /api/v1/scenario-sessions/{id}/resolve` — resolve the demonstration session
 
-**Session persistence:** Sessions are stored in memory only. A server restart clears all sessions. This is expected behavior in CCC-2A.
+**CCC-2B: Routine signal documentation (7 endpoints)**
+
+- `POST /api/v1/routine-sessions` — create a new routine signal documentation demonstration session
+- `GET /api/v1/routine-sessions/{id}` — retrieve session state and append-only audit history
+- `POST /api/v1/routine-sessions/{id}/consistency-assessment` — run deterministic pattern-consistency assessment
+- `GET /api/v1/routine-sessions/{id}/care-plan` — retrieve synthetic routine documentation care-plan record (idempotent)
+- `POST /api/v1/routine-sessions/{id}/observations` — record caregiver observation (1–1000 chars after trim)
+- `GET /api/v1/routine-sessions/{id}/summary` — retrieve routine documentation summary (idempotent)
+- `POST /api/v1/routine-sessions/{id}/resolve` — resolve the routine demonstration session
+
+**Non-diagnostic and synthetic-data boundaries:** Both scenarios use only synthetic demonstration data. Neither scenario makes diagnostic, safety, urgency, or treatment determinations. Observations are attributed to the caregiver and stored verbatim without medical reinterpretation.
+
+**Session persistence:** Sessions are stored in memory only. A server restart clears all sessions. CCC-2A and CCC-2B sessions are stored in independent repositories. This is expected behavior through CCC-2B.
 
 No frontend, database, AI provider, or deployment configuration exists yet.
 
@@ -75,7 +90,7 @@ Then visit:
 | CCC-0  | Documentation foundation             | Complete |
 | CCC-1  | Backend health proof                 | Complete |
 | CCC-2A | First deterministic scenario         | Complete |
-| CCC-2B | Second scenario                      | Planned  |
+| CCC-2B | Second scenario                      | Complete |
 | CCC-2C | Third scenario                       | Planned  |
 | CCC-3  | Next.js guided caregiver interface   | Planned  |
 | CCC-4  | Persistence                          | Planned  |
