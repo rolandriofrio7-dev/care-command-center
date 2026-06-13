@@ -91,8 +91,8 @@ class AuditEntry(BaseModel):
     event_type: str
     actor: AuditActor
     source_description: str
-    from_state: Optional[SessionState] = None
-    to_state: Optional[SessionState] = None
+    from_state: Optional[str] = None
+    to_state: Optional[str] = None
     occurred_at: datetime
 
 

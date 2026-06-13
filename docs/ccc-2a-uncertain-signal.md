@@ -225,6 +225,52 @@ The content is not real clinical guidance. It does not contain medical threshold
 
 ---
 
+## Shared and scenario-specific boundaries
+
+This section records which CCC-2A components are reusable for future scenarios and which are scenario-specific by design. Reuse must be demonstrated by concrete implementations, not assumed from naming.
+
+### Reusable now
+
+The following components are verified reusable based on direct inspection of their type annotations. All are in `backend/app/scenarios/models.py` unless noted.
+
+- **Caregiver observation contract** — `Observation` model and `RecordObservationRequest` validator. Trim, 1–1000 chars, verbatim storage, `attributed_to: "caregiver"`. Fields are scenario-neutral. All scenarios must enforce the same observation constraints.
+- **Task model** — `Task` and `TaskStatus`. `task_type` is a plain `str`, allowing different scenarios to produce different task types without model changes.
+- **`AuditActor` enum** — `system` and `caregiver` values are generic across scenarios.
+- **`AuditEntry` model** — after the type correction in the CCC-2A closeout phase, `from_state` and `to_state` are `Optional[str]`, removing the CCC-2A `SessionState` dependency. `AuditEntry` can represent audit events from any scenario.
+- **`CarePlanExcerpt` model** — all fields are scenario-neutral. Each scenario provides its own excerpt constant in its own `content.py` or equivalent.
+- **`CaregiverObservationRef`, `CarePlanReference`** — generic sub-models with no scenario-specific dependencies.
+- **Data-mode convention** — `data_mode: "synthetic_only"` is required on all domain objects in all scenarios.
+- **Caregiver-attribution convention** — `attributed_to: "caregiver"` is required on all caregiver-authored content.
+- **GET non-mutation principle** — GET endpoints must not change state and must not add audit entries. This applies to all scenarios.
+- **In-memory repository pattern** — `repository.py` (`create_session`, `get_session`, `save_session`, `clear_all_sessions`) stores `ScenarioSession` objects. Reusable for CCC-2A sessions only. Future scenarios that define their own session models define their own repositories using the same pattern.
+
+### Scenario-specific
+
+The following components are specific to the uncertain-signal-quality scenario. They must not be imported by CCC-2B as shared infrastructure.
+
+- **`SessionState` enum** — all 7 values carry uncertain-signal narrative semantics. CCC-2B defines its own state enum.
+- **`SignalEventType`, `SignalQualityLabel`, `QualityLabel` enums** — all tied to signal-quality presentation and assessment.
+- **`SyntheticSignalEvent` model** — references `SignalEventType` and `SignalQualityLabel`.
+- **`QualityAssessment` model** — references `QualityLabel`; `observation_prompt` field is appropriate for placement-check scenarios, not all scenarios.
+- **`ScenarioSession` model** — `state: SessionState` and `current_signal_event: SyntheticSignalEvent` bind it to CCC-2A types. CCC-2B defines `RoutineScenarioSession` in `routine_models.py`.
+- **`Summary` model** — field names `signal_description` and `quality_assessment_summary` carry signal-quality semantics. CCC-2B defines a scenario-specific summary model.
+- **All response models** (`AdvanceResponse`, `QualityAssessmentResponse`, `CarePlanResponse`, `ObservationResponse`, `AcknowledgeTaskResponse`, `SummaryResponse`, `ResolveResponse`) — reference `SessionState`. CCC-2B defines its own response models.
+- **`rules.py`** — all five functions are specific to the uncertain-signal-quality domain.
+- **`content.py`** — `UNCERTAIN_SIGNAL_CARE_PLAN_EXCERPT` with identifier `DEMO-CP-PLACEMENT-001` is placement-guidance content.
+- **`router.py`** — 9 endpoints, state machine logic, and `_build_summary()` are specific to this lifecycle.
+- **Audit event names tied to this scenario** — `signal_advanced_to_uncertain`, `signal_quality_assessed`, `signal_advanced_to_stable_final`.
+
+### Deferred abstraction
+
+The following patterns are candidates for shared infrastructure only after CCC-2B and CCC-2C provide concrete evidence:
+
+- **Router helpers** (`_require_session`, `_require_state`, `_append_audit`) — two implementations are not sufficient evidence. Extract after three scenarios confirm the pattern is stable.
+- **`_PROHIBITED` safety-language test list** — currently local to `test_scenario_rules.py`. Move to `conftest.py` only after CCC-2B duplicates it.
+- **Generic scenario engine or lifecycle runner** — not warranted until the lifecycle structure is known to be common across three scenarios.
+- **Shared summary builder** — each scenario builds its own summary from its own domain content.
+
+---
+
 ## Continuation notes for future sessions
 
 - CCC-2B must not begin without Roland's explicit approval

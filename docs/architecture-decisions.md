@@ -179,3 +179,20 @@ Each decision is recorded with its reason, alternatives considered, current stat
 **Current status:** Deferred.
 
 **Revisit condition:** Begin at CCC-6 after the frontend and backend are functionally verified.
+
+---
+
+## AD-12: Scenario package organization
+
+**Decision:** Keep existing CCC-2A modules in place without renaming. Future scenario modules use descriptive filename prefixes within `backend/app/scenarios/`. CCC-2B uses `routine_models.py`, `routine_rules.py`, `routine_content.py`, `routine_router.py`. Do not introduce subdirectories until at least three concrete scenarios confirm the pattern.
+
+**Reason:** Moving or renaming CCC-2A files would require re-staging, re-committing, and updating all import paths — high churn with no behavior change. Prefixed flat modules preserve existing CCC-2A code locations while allowing incremental growth. The package boundary is not yet under pressure from a second scenario; premature reorganization would optimize for a structure whose correctness is still unconfirmed. Each scenario's state enum, session model, rules, content, and router remain separate — no shared generic engine is introduced.
+
+**Alternatives considered:**
+- Subdirectory per scenario (`scenarios/uncertain_signal/`, `scenarios/routine/`): cleaner long-term but requires moving CCC-2A files, updating all import paths, and creating a standalone commit before CCC-2B begins.
+- Single shared `models.py` expanded with all scenario models: creates unacceptable coupling between scenario state machines; a CCC-2A change could inadvertently affect CCC-2B.
+- Abstract base class or generic scenario engine: premature before two concrete scenarios confirm common lifecycle behavior.
+
+**Current status:** Established for CCC-2B. CCC-2A modules remain as `models.py`, `rules.py`, `content.py`, `repository.py`, `router.py`. CCC-2B will introduce `routine_models.py`, `routine_rules.py`, `routine_content.py`, `routine_router.py`.
+
+**Revisit condition:** After CCC-2C, when three concrete scenarios exist and the actual reuse surface is observable. If three scenarios share identical module structures, introduce subdirectories at that point as a standalone refactor commit with Roland's approval.

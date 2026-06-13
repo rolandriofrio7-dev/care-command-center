@@ -501,3 +501,59 @@ def test_resolved_session_rejects_further_state_changes():
     session_id, _ = _advance_to("resolved")
     r = client.post(f"/api/v1/scenario-sessions/{session_id}/advance")
     assert r.status_code == 409
+
+
+# ---------------------------------------------------------------------------
+# AuditEntry type regression: from_state and to_state are Optional[str]
+# ---------------------------------------------------------------------------
+
+def test_audit_entry_accepts_arbitrary_state_strings():
+    """AuditEntry.from_state and to_state accept plain strings, not only SessionState values."""
+    from datetime import UTC, datetime
+    from app.scenarios.models import AuditActor, AuditEntry
+    entry = AuditEntry(
+        entry_id="test-entry-id",
+        session_id="test-session-id",
+        event_type="future_scenario_event",
+        actor=AuditActor.system,
+        source_description="test_source",
+        from_state="future_scenario_state_a",
+        to_state="future_scenario_state_b",
+        occurred_at=datetime.now(UTC),
+    )
+    assert entry.from_state == "future_scenario_state_a"
+    assert entry.to_state == "future_scenario_state_b"
+
+
+def test_audit_session_created_from_state_is_none():
+    """Session creation audit entry serializes from_state as null and to_state as the initial state string."""
+    session_id, _ = _advance_to("initial_stable_presented")
+    first_entry = client.get(f"/api/v1/scenario-sessions/{session_id}").json()["audit_history"][0]
+    assert first_entry["event_type"] == "session_created"
+    assert first_entry["from_state"] is None
+    assert first_entry["to_state"] == "initial_stable_presented"
+
+
+def test_audit_state_strings_match_lifecycle_transitions():
+    """AuditEntry from_state and to_state serialize as the correct string values for every CCC-2A transition."""
+    session_id, _ = _advance_to("resolved")
+    audit = client.get(f"/api/v1/scenario-sessions/{session_id}").json()["audit_history"]
+    assert len(audit) == 7
+    expected_transitions = [
+        (None, "initial_stable_presented"),
+        ("initial_stable_presented", "uncertain_presented"),
+        ("uncertain_presented", "quality_assessed"),
+        ("quality_assessed", "observation_recorded"),
+        ("observation_recorded", "task_acknowledged"),
+        ("task_acknowledged", "later_stable_presented"),
+        ("later_stable_presented", "resolved"),
+    ]
+    for entry, (expected_from, expected_to) in zip(audit, expected_transitions):
+        assert entry["from_state"] == expected_from, (
+            f"Event '{entry['event_type']}': expected from_state={expected_from!r}, "
+            f"got {entry['from_state']!r}"
+        )
+        assert entry["to_state"] == expected_to, (
+            f"Event '{entry['event_type']}': expected to_state={expected_to!r}, "
+            f"got {entry['to_state']!r}"
+        )

@@ -94,3 +94,31 @@ Documentation must be sufficient for a different model or engineer to understand
 - [ ] No API keys or secrets in repository
 - [ ] `git status --short` recorded
 - [ ] No commit made
+
+---
+
+## CCC-2A Verification Checklist
+
+- [x] `backend/app/scenarios/__init__.py` exists (package marker)
+- [x] `backend/app/scenarios/models.py` exists with all domain enums, models, request validators, and response models
+- [x] `backend/app/scenarios/rules.py` exists with pure deterministic generator and assessment functions
+- [x] `backend/app/scenarios/content.py` exists with static synthetic care-plan excerpt, labeled non-clinician-authored
+- [x] `backend/app/scenarios/repository.py` exists with in-memory session store
+- [x] `backend/app/scenarios/router.py` exists with all 9 scenario endpoints
+- [x] `backend/tests/test_scenario_rules.py` exists — 8 rules tests
+- [x] `backend/tests/test_scenario_endpoints.py` exists — 46 endpoint tests (plus 3 AuditEntry type regression tests added in closeout)
+- [x] `docs/ccc-2a-uncertain-signal.md` exists and describes verified behavior only
+- [x] 63 tests passed (8 rules + 49 endpoint + 6 health), 0 failed, 0 warnings — verified 2026-06-13
+- [x] Deterministic lifecycle: 7 states, 6 transitions, 2 idempotent GET operations
+- [x] Safety-language review: no diagnostic, urgency, treatment, normality, or escalation language in any system-authored content
+- [x] Synthetic labeling: `data_mode: "synthetic_only"` present on all domain objects; care-plan excerpt labeled `SYNTHETIC DEMONSTRATION CARE-PLAN TEXT — NOT CLINICIAN-AUTHORED`
+- [x] Caregiver/system separation: observation `attributed_to: "caregiver"`, stored verbatim, never rewritten by system
+- [x] Provenance fields present: `actor` and `source_description` on every audit entry
+- [x] Audit ordering: append-only, 7 state-changing events in chronological order; GET operations produce no audit entries
+- [x] Observation validation: empty/whitespace rejected (422), more than 1000 chars rejected (422), trimmed value stored verbatim
+- [x] `AuditEntry.from_state` and `AuditEntry.to_state` are `Optional[str]`, verified to accept arbitrary state strings from future scenarios
+- [x] No dependency changes: no packages added or removed from `backend/pyproject.toml`
+- [x] No secrets, credentials, environment files, or real patient data in repository
+- [x] No encoding issues in any committed file
+- [x] Feature branch `feat/ccc-2a-uncertain-signal` committed at `40d6581aa73f83f1c0d3362e18b13ce9469f9a2d`
+- [x] Merged to `master` via fast-forward at the same hash; working tree clean; nothing pushed
