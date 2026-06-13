@@ -4,7 +4,7 @@ A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or fami
 
 ## Current status
 
-**CCC-2B — Second deterministic scenario.** Routine signal documentation lifecycle implemented, tested (136 tests), and verified. In-memory session store. No frontend, no persistence, no AI provider.
+**CCC-2C — Third deterministic scenario.** Reference pattern comparison lifecycle implemented, tested (245 tests), and verified. In-memory session store. No frontend, no persistence, no AI provider.
 
 ## Safety disclaimer
 
@@ -12,7 +12,7 @@ This project uses only synthetic demonstration data. It is not a medical device,
 
 ## Current implemented capability
 
-- `GET /health` — returns system status, data mode, and current implemented phase (`CCC-2B`)
+- `GET /health` — returns system status, data mode, and current implemented phase (`CCC-2C`)
 - `GET /docs` — FastAPI interactive API documentation
 
 **CCC-2A: Uncertain signal quality (9 endpoints)**
@@ -37,9 +37,21 @@ This project uses only synthetic demonstration data. It is not a medical device,
 - `GET /api/v1/routine-sessions/{id}/summary` — retrieve routine documentation summary (idempotent)
 - `POST /api/v1/routine-sessions/{id}/resolve` — resolve the routine demonstration session
 
-**Non-diagnostic and synthetic-data boundaries:** Both scenarios use only synthetic demonstration data. Neither scenario makes diagnostic, safety, urgency, or treatment determinations. Observations are attributed to the caregiver and stored verbatim without medical reinterpretation.
+**CCC-2C: Reference pattern comparison (7 endpoints)**
 
-**Session persistence:** Sessions are stored in memory only. A server restart clears all sessions. CCC-2A and CCC-2B sessions are stored in independent repositories. This is expected behavior through CCC-2B.
+- `POST /api/v1/comparison-sessions` — create a new reference pattern comparison demonstration session (no request body; synthetic events generated internally)
+- `GET /api/v1/comparison-sessions/{id}` — retrieve session state and append-only audit history
+- `POST /api/v1/comparison-sessions/{id}/pattern-comparison` — run deterministic pattern-marker comparison (documents that the two synthetic markers differ; no clinical interpretation)
+- `GET /api/v1/comparison-sessions/{id}/care-plan` — retrieve synthetic demonstration care-plan record (idempotent; available from `comparison_recorded` onward)
+- `POST /api/v1/comparison-sessions/{id}/observations` — record caregiver observation (1–1000 chars after trim)
+- `GET /api/v1/comparison-sessions/{id}/summary` — retrieve comparison summary (idempotent; available from `observation_recorded` onward)
+- `POST /api/v1/comparison-sessions/{id}/resolve` — resolve the comparison demonstration session
+
+**Synthetic-only comparison boundary:** The comparison annotation may conclude only that the two synthetic pattern markers differ. It does not explain why, assign meaning to the difference, or provide any clinical interpretation. The system uses pattern markers (`pattern_alpha`, `pattern_beta`) that carry no physiological or clinical meaning.
+
+**Non-diagnostic and synthetic-data boundaries:** All three scenarios use only synthetic demonstration data. No scenario makes diagnostic, safety, urgency, or treatment determinations. Observations are attributed to the caregiver and stored verbatim without medical reinterpretation.
+
+**Session persistence:** Sessions are stored in memory only. A server restart clears all sessions. CCC-2A, CCC-2B, and CCC-2C sessions are stored in three independent repositories. This is expected behavior through CCC-2C.
 
 No frontend, database, AI provider, or deployment configuration exists yet.
 
@@ -91,7 +103,7 @@ Then visit:
 | CCC-1  | Backend health proof                 | Complete |
 | CCC-2A | First deterministic scenario         | Complete |
 | CCC-2B | Second scenario                      | Complete |
-| CCC-2C | Third scenario                       | Planned  |
+| CCC-2C | Third scenario                       | Complete |
 | CCC-3  | Next.js guided caregiver interface   | Planned  |
 | CCC-4  | Persistence                          | Planned  |
 | CCC-5  | Optional explanation provider        | Planned  |

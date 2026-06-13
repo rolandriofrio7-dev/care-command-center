@@ -247,3 +247,153 @@ No system-authored content (rules output, care-plan content, summary fields) con
 - [ ] Roland authorizes feature-branch commit before `git commit` is run
 - [ ] Roland authorizes merge before `git merge --ff-only` is run
 - [ ] Roland authorizes push (deferred)
+
+---
+
+## CCC-2C Verification Checklist
+
+### Manifest
+
+- [ ] `backend/app/scenarios/comparison_models.py` created — all CCC-2C domain enums, models, exception, and response models
+- [ ] `backend/app/scenarios/comparison_rules.py` created — `generate_reference_event()`, `generate_current_event()`, `compare_synthetic_patterns()` (14 conditions, pure function)
+- [ ] `backend/app/scenarios/comparison_content.py` created — `COMPARISON_CARE_PLAN_EXCERPT` with approved metadata and verbatim content
+- [ ] `backend/app/scenarios/comparison_repository.py` created — independent `_comparison_sessions` dict, four CRUD functions
+- [ ] `backend/app/scenarios/comparison_router.py` created — 7 endpoints, local helpers, `_build_comparison_summary()`
+- [ ] `backend/tests/test_comparison_rules.py` created — 31 deterministic-rule tests
+- [ ] `backend/tests/test_comparison_endpoints.py` created — 78 endpoint integration tests
+- [ ] `docs/ccc-2c-reference-pattern-comparison.md` created — implementation record
+- [ ] `CLAUDE.md` updated — current phase to CCC-2C, test count 245, reading order updated
+- [ ] `README.md` updated — CCC-2C status, seven comparison endpoints, non-interpretive comparison boundary
+- [ ] `backend/app/main.py` updated — comparison_router mounted, implemented_phase updated to CCC-2C
+- [ ] `backend/tests/test_health.py` updated — phase assertions to CCC-2C, test renamed
+- [ ] `docs/verification-plan.md` updated — this checklist added
+- [ ] No existing CCC-2A or CCC-2B scenario implementation file modified
+
+### Lifecycle
+
+- [ ] `POST /api/v1/comparison-sessions` → 201, `state: comparison_initiated`, `scenario_type: reference_pattern_comparison`
+- [ ] Session has both `reference_event` (role `reference`, marker `pattern_alpha`) and `current_event` (role `current`, marker `pattern_beta`)
+- [ ] Events have different IDs and different markers
+- [ ] `POST /pattern-comparison` → 200, `state: comparison_recorded`, `comparison_result: different_from_reference`, `data_mode: synthetic_only`
+- [ ] Annotation contains both `reference_pattern_marker: pattern_alpha` and `current_pattern_marker: pattern_beta`
+- [ ] `GET /care-plan` → 200 from `comparison_recorded`, idempotent, no state change
+- [ ] `GET /care-plan` → 200 from `observation_recorded` (idempotent)
+- [ ] `GET /care-plan` → 200 from `resolved` (idempotent)
+- [ ] `GET /care-plan` → 409 from `comparison_initiated`
+- [ ] `POST /observations` → 201, `state: observation_recorded`, `attributed_to: caregiver`
+- [ ] `GET /summary` → 200 from `observation_recorded`, exact approved wording, no state change
+- [ ] `GET /summary` → 200 from `resolved`, idempotent
+- [ ] `GET /summary` → 409 from `comparison_initiated` and `comparison_recorded`
+- [ ] `POST /resolve` → 200, `state: resolved`
+- [ ] After resolve: `POST /pattern-comparison` → 409, `POST /observations` → 409, `POST /resolve` → 409
+- [ ] `GET /session` after full lifecycle → `audit_history` length 4, correct order
+
+### Deterministic fourteen-condition rule
+
+- [ ] `compare_synthetic_patterns()` raises `PatternComparisonError` for wrong reference role (condition 1)
+- [ ] `compare_synthetic_patterns()` raises for wrong current role (condition 2)
+- [ ] `compare_synthetic_patterns()` raises for wrong reference data mode (condition 3)
+- [ ] `compare_synthetic_patterns()` raises for wrong current data mode (condition 4)
+- [ ] `compare_synthetic_patterns()` raises for wrong reference event type (condition 5)
+- [ ] `compare_synthetic_patterns()` raises for wrong current event type (condition 6)
+- [ ] `compare_synthetic_patterns()` raises when reference consistency label is not `consistent` (condition 7)
+- [ ] `compare_synthetic_patterns()` raises when current consistency label is not `consistent` (condition 8)
+- [ ] `compare_synthetic_patterns()` raises for empty reference readings (condition 9)
+- [ ] `compare_synthetic_patterns()` raises for empty current readings (condition 10)
+- [ ] `compare_synthetic_patterns()` raises when reference reading marker mismatches declared marker (condition 11)
+- [ ] `compare_synthetic_patterns()` raises when current reading marker mismatches declared marker (condition 12)
+- [ ] `compare_synthetic_patterns()` raises when reference and current event IDs are equal (condition 13)
+- [ ] `compare_synthetic_patterns()` raises when markers are equal (condition 14)
+- [ ] Router translates error to HTTP 409 with approved neutral message
+- [ ] State remains `comparison_initiated` after failure; no audit entry created; no annotation stored
+
+### Care-plan identity
+
+- [ ] `excerpt_id` = `DEMO-CP-COMPARISON-001`
+- [ ] `version` = `1.0`
+- [ ] `title` = `Pattern Comparison Record Format`
+- [ ] `source_label` contains `NOT CLINICIAN-AUTHORED`
+- [ ] `relevant_to` = `reference_pattern_comparison`
+- [ ] `data_mode` = `synthetic_only`
+- [ ] Content matches approved verbatim text exactly
+
+### Observation contract
+
+- [ ] Empty string (`""`) → 422
+- [ ] Whitespace-only → 422
+- [ ] More than 1000 characters → 422
+- [ ] Text trimmed before validation; trimmed value stored verbatim
+- [ ] `attributed_to` = `"caregiver"` on stored observation
+- [ ] `data_mode` = `"synthetic_only"` on stored observation
+- [ ] Observation text not rewritten or reinterpreted in any response
+
+### Exact summary wording
+
+- [ ] `reference_pattern_record` matches exactly: `A synthetic reference record was documented with pattern marker pattern_alpha across all demonstration readings.`
+- [ ] `current_pattern_record` matches exactly: `A synthetic current record was documented with pattern marker pattern_beta across all demonstration readings.`
+- [ ] `comparison_annotation_record` matches exactly: `The deterministic rule found that the current synthetic pattern marker is different from the synthetic reference pattern marker.`
+- [ ] `record_review_points` contains exactly 4 approved strings in order
+- [ ] `record_note` matches exactly: `This summary organizes synthetic demonstration information for the caregiver's records.`
+- [ ] `caregiver_observation.attributed_to` = `"caregiver"`
+- [ ] `caregiver_observation.text` matches submitted observation verbatim
+- [ ] `care_plan_reference.excerpt_id` = `"DEMO-CP-COMPARISON-001"`
+
+### Annotation wording
+
+- [ ] `explanation` matches exactly: `The current synthetic pattern marker is different from the synthetic reference pattern marker. This is synthetic demonstration data only.`
+- [ ] Annotation contains no observation prompt, recommendation, severity, alert, or clinical interpretation
+
+### Repository isolation (eight directions)
+
+- [ ] Comparison session ID not retrievable via `/api/v1/scenario-sessions/{id}` → 404
+- [ ] Comparison session ID not retrievable via `/api/v1/routine-sessions/{id}` → 404
+- [ ] CCC-2A session ID not retrievable via `/api/v1/comparison-sessions/{id}` → 404
+- [ ] CCC-2B session ID not retrievable via `/api/v1/comparison-sessions/{id}` → 404
+- [ ] `clear_all_comparison_sessions()` does not affect CCC-2A `_sessions`
+- [ ] `clear_all_comparison_sessions()` does not affect CCC-2B `_routine_sessions`
+- [ ] `clear_all_sessions()` does not affect CCC-2C `_comparison_sessions`
+- [ ] `clear_all_routine_sessions()` does not affect CCC-2C `_comparison_sessions`
+
+### Audit order and provenance
+
+- [ ] After full lifecycle: 4 audit entries in order
+- [ ] Entry 0: `event_type: comparison_session_created`, `actor: system`, `source: scenario_engine`, `from_state: null`, `to_state: comparison_initiated`
+- [ ] Entry 1: `event_type: pattern_comparison_recorded`, `actor: system`, `source: deterministic_rule`, `from: comparison_initiated`, `to: comparison_recorded`
+- [ ] Entry 2: `event_type: observation_recorded`, `actor: caregiver`, `source: caregiver_input`, `from: comparison_recorded`, `to: observation_recorded`
+- [ ] Entry 3: `event_type: comparison_session_resolved`, `actor: caregiver`, `source: caregiver_action`, `from: observation_recorded`, `to: resolved`
+
+### GET non-mutation
+
+- [ ] `GET /care-plan` called twice: state unchanged, audit length unchanged
+- [ ] `GET /summary` called twice: state unchanged, audit length unchanged
+- [ ] `GET /session` does not add audit entries
+
+### Safety-language audit (36-term scan)
+
+No system-authored runtime content (generator output, annotation explanation, care-plan content and metadata, summary fields, runtime error details) contains any of: contact, healthcare team, healthcare professional, follow-up, appointment, expected range, normal, abnormal, safe, unsafe, diagnos, urgent, emergency, critical, treatment, prescribe, medication, atypical, divergence, baseline, expected pattern, outside, concerning, significant change, unusual, deviation, healthy, better, worse, improvement, deterioration, severity, threshold, score, recommend, advice.
+
+- [ ] All 36 terms confirmed absent from all system-authored runtime strings
+
+### Test count
+
+- [ ] `pytest -q` reports 245 passed, 0 failed, 0 warnings
+- [ ] `test_comparison_rules.py`: 31 tests (6 reference generator + 6 current generator + 1 cross-generator + 3 success + 14 failure + 1 safety)
+- [ ] `test_comparison_endpoints.py`: 78 tests (5 creation + 3 retrieval + 8 isolation + 9 comparison + 9 care-plan + 8 observations + 14 summary + 6 resolution + 11 audit + 5 safety/schema)
+- [ ] Existing 136 tests (CCC-0 through CCC-2B) continue to pass unchanged
+- [ ] `test_health_implemented_phase_is_ccc2c` replaces `test_health_implemented_phase_is_ccc2b` (rename only)
+
+### Secrets, encoding, and dependency review
+
+- [ ] No API keys, passwords, tokens, or credentials in any new or modified file
+- [ ] All new source files are valid UTF-8 with no encoding issues
+- [ ] `backend/pyproject.toml` unchanged — no new dependencies added
+- [ ] `.gitignore` unchanged
+
+### Commit and merge gates
+
+- [ ] `git diff --cached --check` clean (no whitespace errors)
+- [ ] `git diff --cached --name-status` shows exactly 8 A and 5 M
+- [ ] `git status --short` shows only the 13 staged files, nothing else
+- [ ] Roland authorizes feature-branch commit before `git commit` is run
+- [ ] Roland authorizes merge before `git merge --ff-only` is run
+- [ ] Roland authorizes push (deferred)

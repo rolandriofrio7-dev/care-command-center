@@ -1,4 +1,4 @@
-from fastapi.testclient import TestClient
+﻿from fastapi.testclient import TestClient
 
 from app.main import app
 
@@ -18,7 +18,7 @@ def test_health_exact_contract():
     assert data["data_mode"] == "synthetic_only"
     assert data["diagnostic"] is False
     assert data["ai_required"] is False
-    assert data["implemented_phase"] == "CCC-2B"
+    assert data["implemented_phase"] == "CCC-2C"
 
 
 def test_health_diagnostic_is_boolean_false():
@@ -39,7 +39,7 @@ def test_health_ai_required_is_false():
     assert data["ai_required"] is False
 
 
-def test_health_implemented_phase_is_ccc2b():
+def test_health_implemented_phase_is_ccc2c():
     response = client.get("/health")
     data = response.json()
-    assert data["implemented_phase"] == "CCC-2B"
+    assert data["implemented_phase"] == "CCC-2C"
