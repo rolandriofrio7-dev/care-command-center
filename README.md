@@ -4,7 +4,7 @@ A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or fami
 
 ## Current status
 
-**CCC-1 — Minimal backend proof.** Health endpoint running and tested. No caregiver workflow exists yet.
+**CCC-2A — First deterministic scenario.** Uncertain-signal-quality lifecycle implemented, tested (60 tests), and verified. In-memory session store. No frontend, no persistence, no AI provider.
 
 ## Safety disclaimer
 
@@ -12,10 +12,21 @@ This project uses only synthetic demonstration data. It is not a medical device,
 
 ## Current implemented capability
 
-- `GET /health` — returns system status, data mode, and current implemented phase
+- `GET /health` — returns system status, data mode, and current implemented phase (`CCC-2A`)
 - `GET /docs` — FastAPI interactive API documentation
+- `POST /api/v1/scenario-sessions` — create a new uncertain-signal-quality demonstration session
+- `GET /api/v1/scenario-sessions/{id}` — retrieve session state and append-only audit history
+- `POST /api/v1/scenario-sessions/{id}/advance` — advance the deterministic scenario signal (two valid calls per session)
+- `POST /api/v1/scenario-sessions/{id}/quality-assessment` — run deterministic signal-quality assessment
+- `GET /api/v1/scenario-sessions/{id}/care-plan` — retrieve synthetic demonstration care-plan record (idempotent)
+- `POST /api/v1/scenario-sessions/{id}/observations` — record caregiver observation (1–1000 chars after trim)
+- `POST /api/v1/scenario-sessions/{id}/tasks/{task_id}/acknowledge` — acknowledge the generated placement-check task
+- `GET /api/v1/scenario-sessions/{id}/summary` — retrieve structured contact-preparation summary (idempotent)
+- `POST /api/v1/scenario-sessions/{id}/resolve` — resolve the demonstration session
 
-No caregiver workflow, scenario engine, AI provider, or frontend exists yet.
+**Session persistence:** Sessions are stored in memory only. A server restart clears all sessions. This is expected behavior in CCC-2A.
+
+No frontend, database, AI provider, or deployment configuration exists yet.
 
 ## Local backend setup
 
@@ -51,14 +62,11 @@ Then visit:
 
 ## Current exclusions
 
-- No caregiver workflow
-- No scenario engine
-- No AI provider
-- No database
-- No frontend
-- No deployment
-- No Docker
-- No real patient data
+- No frontend (planned for CCC-3)
+- No database (planned for CCC-4)
+- No AI provider (planned for CCC-5)
+- No deployment or Docker (planned for CCC-6)
+- No real patient data (all data synthetic by design)
 
 ## Roadmap summary
 
@@ -66,7 +74,7 @@ Then visit:
 |--------|--------------------------------------|----------|
 | CCC-0  | Documentation foundation             | Complete |
 | CCC-1  | Backend health proof                 | Complete |
-| CCC-2A | First deterministic scenario         | Planned  |
+| CCC-2A | First deterministic scenario         | Complete |
 | CCC-2B | Second scenario                      | Planned  |
 | CCC-2C | Third scenario                       | Planned  |
 | CCC-3  | Next.js guided caregiver interface   | Planned  |

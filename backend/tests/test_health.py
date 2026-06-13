@@ -18,7 +18,7 @@ def test_health_exact_contract():
     assert data["data_mode"] == "synthetic_only"
     assert data["diagnostic"] is False
     assert data["ai_required"] is False
-    assert data["implemented_phase"] == "CCC-1"
+    assert data["implemented_phase"] == "CCC-2A"
 
 
 def test_health_diagnostic_is_boolean_false():
@@ -39,7 +39,7 @@ def test_health_ai_required_is_false():
     assert data["ai_required"] is False
 
 
-def test_health_implemented_phase_is_ccc1():
+def test_health_implemented_phase_is_ccc2a():
     response = client.get("/health")
     data = response.json()
-    assert data["implemented_phase"] == "CCC-1"
+    assert data["implemented_phase"] == "CCC-2A"

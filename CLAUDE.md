@@ -8,7 +8,7 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 
 ## Current completed phase
 
-**CCC-1** — Minimal backend proof. Health endpoint verified. No caregiver workflow exists yet.
+**CCC-2A** — First deterministic scenario. Uncertain-signal-quality lifecycle implemented and verified. In-memory session store. 60 automated tests passing.
 
 ## Mandatory reading order
 
@@ -18,7 +18,8 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 4. `docs/implementation-plan.md`
 5. `docs/verification-plan.md`
 6. `docs/product-brief.md`
-7. `README.md`
+7. `docs/ccc-2a-uncertain-signal.md`
+8. `README.md`
 
 ## Four-D operating rules
 
