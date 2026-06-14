@@ -4,7 +4,7 @@ A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or fami
 
 ## Current status
 
-**UI-0 — Frontend foundation implemented.** Next.js browser interface connects to the FastAPI `/health` endpoint. Five view states, persistent synthetic notice, retry control, CORS middleware, and accessibility baseline. Backend 254 tests + frontend 47 unit/component + 10 Playwright = 311 total. Staged awaiting commit authorization. No scenario workflows, no real patient data, no AI provider, no persistence beyond in-memory.
+**UI-1 — Read-only CCC-2B routine-session workspace implemented.** Server-rendered route `/routine/[sessionId]` displays live synthetic session state from the FastAPI backend. Renders four session states, conditional sections (consistency check, care plan, caregiver note, session summary), audit history with actor labels and transition display. Retry control for recoverable failures. WCAG 2.2 AA accessibility. Backend 254 tests + frontend 136 unit/component + 30 Playwright = 420 total. Unstaged awaiting commit authorization. No state-changing frontend actions, no real patient data, no AI provider, no persistence beyond in-memory.
 
 ## Safety disclaimer
 
@@ -123,9 +123,11 @@ npm.cmd run test:e2e   # starts both servers automatically
 | `CORS_ALLOW_ORIGINS` | Backend | `http://localhost:3000` | Comma-separated allowed browser origins |
 | `NEXT_PUBLIC_API_BASE_URL` | Frontend | *(configuration_error shown)* | Backend base URL for health fetch |
 
+**UI-1 route:** Visit `http://localhost:3000/routine/<session-id>` to view a live CCC-2B routine session. Create a session first via `POST /api/v1/routine-sessions`.
+
 ## Current exclusions
 
-- No scenario workflows in the frontend (UI-1 planned)
+- No state-changing frontend actions (read-only workspace only)
 - No database (planned)
 - No AI provider (planned)
 - No deployment or Docker (planned)
@@ -140,8 +142,8 @@ npm.cmd run test:e2e   # starts both servers automatically
 | CCC-2A | First deterministic scenario         | Complete |
 | CCC-2B | Second scenario                      | Complete |
 | CCC-2C | Third scenario                       | Complete |
-| UI-0   | Frontend health connection           | Implemented (awaiting commit) |
-| UI-1   | CCC-2B scenario workflow             | Planned  |
+| UI-0   | Frontend health connection           | Complete |
+| UI-1   | CCC-2B read-only workspace           | Implemented (awaiting commit) |
 | CCC-3  | Next.js guided caregiver interface   | Planned  |
 | CCC-4  | Persistence                          | Planned  |
 | CCC-5  | Optional explanation provider        | Planned  |

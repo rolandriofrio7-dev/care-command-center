@@ -541,3 +541,117 @@ No frontend-authored copy contains: diagnos, urgent, emergency, critical, normal
 - [ ] No commit, merge, push, or deployment performed
 - [ ] UI-1 not started
 - [ ] Roland reviews staged diff and screenshots before authorizing commit
+
+---
+
+## UI-1 Verification Checklist
+
+### Manifest — New files (11)
+
+- [x] `frontend/lib/types/routine.ts` — TypeScript domain types for CCC-2B (session, care plan, summary, fetch result unions, view state)
+- [x] `frontend/lib/routine-validator.ts` — Three validators: `validateRoutineSession`, `validateRoutineCarePlanResponse`, `validateRoutineSummaryResponse`; `MalformedRoutineResponseError`
+- [x] `frontend/lib/routine-client.ts` — Three fetch functions: `fetchRoutineSession`, `fetchRoutineCarePlan`, `fetchRoutineSummary`; mirrors health-client pattern; `cache: "no-store"`
+- [x] `frontend/app/routine/[sessionId]/page.tsx` — Server component with async params; renders h1 "Session Review", safety line, and `<RoutineSessionWorkspace sessionId={sessionId} />`
+- [x] `frontend/app/routine/[sessionId]/page.module.css` — Page layout; 320 px responsive collapse
+- [x] `frontend/components/RoutineSessionWorkspace.tsx` — "use client"; async load via `performLoad().then(setViewState)` pattern; conditional section rendering; actor labels; `from_state: null` → "Session start"; session ID first 8 chars; `<time dateTime>` timestamps
+- [x] `frontend/components/RoutineSessionWorkspace.module.css` — Component styles; 320 px responsive fieldRow collapse
+- [x] `frontend/__tests__/routine-validator.test.ts` — 40 tests across all three validators
+- [x] `frontend/__tests__/routine-client.test.ts` — 20 tests across all three fetch functions
+- [x] `frontend/__tests__/RoutineSessionWorkspace.test.tsx` — 29 component tests including actor labels, audit rendering, retry behavior, prohibited-language check
+- [x] `frontend/e2e/routine-session.spec.ts` — 20 Playwright tests including all four session states, 320 px reflow, retry recovery, axe scan
+
+### Modified files (3)
+
+- [x] `CLAUDE.md` — current phase updated to UI-1, test count 420
+- [x] `README.md` — UI-1 status, UI-1 route documentation, roadmap updated
+- [x] `docs/verification-plan.md` — this checklist added
+
+### Route behavior
+
+- [x] `GET /routine/<uuid>` — renders page with h1 "Session Review"
+- [x] Safety line visible: "This synthetic demonstration supports review and does not replace caregiver or clinical judgment."
+- [x] Session ID displayed as first 8 characters only (no full UUID exposed in UI)
+- [x] Loading state: "Loading session..."
+- [x] Backend unavailable: message + Retry connection button
+- [x] Session not found: message + Retry connection button (retry may confirm external recreation)
+- [x] Malformed response: message + Retry connection button
+- [x] Configuration error: message only; NO retry button
+- [x] `check_initiated`: Session + Signal Event + Audit History sections only
+- [x] `consistency_assessed`: adds Consistency Check + Care Plan Reference sections
+- [x] `observation_recorded`: adds Caregiver Note + Session Summary sections
+- [x] `resolved`: all sections visible; 4 audit entries in order
+- [x] Care plan secondary fetch failure → graceful "temporarily unavailable" message (no crash)
+- [x] Summary secondary fetch failure → graceful "temporarily unavailable" message (no crash)
+
+### Actor and transition display
+
+- [x] `actor: "system"` → displays "IO System"
+- [x] `actor: "caregiver"` → displays "Caregiver"
+- [x] `from_state: null` → displays "Session start" in Audit History transition
+- [x] Caregiver note attribution: "Recorded by Caregiver"
+
+### Data fetch architecture
+
+- [x] No Next.js API proxy; browser fetches directly from `NEXT_PUBLIC_API_BASE_URL`
+- [x] Session fetch first; care-plan and summary fetched in parallel only when session state permits
+- [x] No React Query, SWR, schema library, date library, or global state
+- [x] No POST endpoint added to frontend; no state-changing frontend actions
+
+### Safety-language review
+
+No frontend-authored copy (status messages, section headings, field labels, attribution text) contains: diagnos, urgent, emergency, critical, normal, abnormal, safe, unsafe, warning (clinical), alert (clinical), treatment, medication, recommend, action required.
+
+- [x] All prohibited terms confirmed absent from component output (verified by unit test `contains_no_prohibited_frontend_authored_language`)
+
+### Accessibility
+
+- [x] `role="status"` live region present on `RoutineSessionWorkspace`
+- [x] All sections use `aria-labelledby` with matching heading IDs
+- [x] Timestamps use `<time dateTime={iso}>` with locale-formatted display text
+- [x] Retry button: `type="button"`, `aria-label`, keyboard operable (Enter and Space)
+- [x] 320 px reflow: no horizontal overflow (verified by Playwright test)
+- [x] axe scan: zero violations at `check_initiated` state (verified by Playwright test)
+- [x] Synthetic notice visible on route (inherited from layout.tsx `SyntheticIdentityBanner`)
+
+### Test counts
+
+- [x] Backend: `254 passed, 0 failed` — unchanged from UI-0
+- [x] Frontend unit/component: `136 passed` — `npm.cmd run test`
+  - routine-validator.test.ts: 40 tests
+  - routine-client.test.ts: 20 tests
+  - RoutineSessionWorkspace.test.tsx: 29 tests
+  - (UI-0 tests: 47 unchanged)
+- [x] Playwright e2e: `30 passed` — `npm.cmd run test:e2e`
+  - routine-session.spec.ts: 20 tests
+  - health-check.spec.ts: 10 tests (unchanged)
+- [x] Total: 420 passed
+
+### Test matrix deviation
+
+- Planning report listed test 24 as `does_not_show_retry_button_for_session_not_found_state`. Authorization text states "Retry may be shown because an in-memory fixture could be recreated externally." Test 24 implemented as `shows_retry_button_for_session_not_found_state` per authorization contract. Total count unchanged at 29.
+
+### CI checks
+
+- [x] `npm.cmd run lint` — zero errors
+- [x] `npm.cmd run type-check` — zero errors
+- [x] `npm.cmd run build` — success; route `/routine/[sessionId]` rendered as `ƒ (Dynamic)`
+
+### Screenshots (unstaged, in gitignored `artifacts/`)
+
+- [x] `artifacts/ui-1/01-check-initiated-desktop.png` — 1280×800
+- [x] `artifacts/ui-1/02-check-initiated-mobile.png` — 375×812
+- [x] `artifacts/ui-1/03-check-initiated-320px.png` — 320×900
+- [x] `artifacts/ui-1/04-consistency-assessed-desktop.png` — 1280×800
+- [x] `artifacts/ui-1/05-resolved-desktop.png` — 1280×800
+- [x] `artifacts/ui-1/06-session-not-found.png` — 1280×800
+
+### Unstaged diff
+
+- [x] `git diff --name-status HEAD` shows no tracked-file regressions (only auto-generated `frontend/next-env.d.ts` modified)
+- [x] `git status --short` shows exactly 11 untracked `??` files plus 3 modified doc files
+
+### Stop gate
+
+- [x] Implementation complete; nothing staged, committed, merged, or pushed
+- [x] UI-2 not started
+- [x] Roland reviews unstaged diff and screenshots before authorizing commit

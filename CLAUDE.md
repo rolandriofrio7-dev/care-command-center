@@ -8,7 +8,7 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 
 ## Current completed phase
 
-**UI-0** — Frontend foundation. Next.js browser interface connects to the FastAPI `/health` endpoint. Five view states implemented (`loading`, `connected`, `backend_unavailable`, `malformed_response`, `configuration_error`). Retry control for recoverable failures. Persistent synthetic notice. CORS middleware with startup validation. 254 backend + 47 unit/component + 10 Playwright = 311 total tests passing. Staged, awaiting commit authorization.
+**UI-1** — Read-only CCC-2B routine-session workspace. Server-rendered route `/routine/[sessionId]` displays live synthetic session state fetched from the FastAPI backend. Client component handles four CCC-2B session states (`check_initiated`, `consistency_assessed`, `observation_recorded`, `resolved`) with conditional section rendering. Graceful secondary-fetch degradation (care-plan / summary). Retry control for recoverable failures. WCAG 2.2 AA: live region, keyboard-operable retry, `<time dateTime>` timestamps, 320 px reflow. 254 backend + 136 unit/component + 30 Playwright = 420 total tests passing. Unstaged, awaiting commit authorization.
 
 ## Mandatory reading order
 

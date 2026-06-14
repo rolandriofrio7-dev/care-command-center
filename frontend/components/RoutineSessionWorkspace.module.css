@@ -1,0 +1,223 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.statusMessage {
+  color: var(--color-text-secondary);
+  margin: 0;
+  padding: var(--space-4) 0;
+}
+
+.retryButton {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color var(--transition-base);
+  align-self: flex-start;
+}
+
+.retryButton:hover {
+  background-color: var(--color-bg);
+}
+
+.retryButton:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.section {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-6);
+}
+
+.sectionHeading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-primary);
+}
+
+.fieldList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.fieldRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+}
+
+.fieldLabel {
+  flex: 0 0 160px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.fieldValue {
+  flex: 1 1 0;
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.actorSystem {
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+}
+
+.actorCaregiver {
+  font-style: italic;
+}
+
+.subsection {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.subheading {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.readingList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.readingItem {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+
+.readingLabel {
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  flex: 0 0 auto;
+}
+
+.readingDesc {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.sourceLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-3);
+}
+
+.careplanText {
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.observationText {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-border);
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.reviewPointsList {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.reviewPoint {
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.auditList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auditEntry {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.auditEntry:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.auditEventType {
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.unavailableMessage {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  font-style: italic;
+}
+
+.emptyState {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+@media (max-width: 360px) {
+  .fieldRow {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .fieldLabel {
+    flex: none;
+  }
+
+  .section {
+    padding: var(--space-3) var(--space-3);
+  }
+}
