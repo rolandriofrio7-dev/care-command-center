@@ -4,7 +4,7 @@ A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or fami
 
 ## Current status
 
-**CCC-2C — Third deterministic scenario.** Reference pattern comparison lifecycle implemented, tested (245 tests), and verified. In-memory session store. No frontend, no persistence, no AI provider.
+**UI-0 — Frontend foundation implemented.** Next.js browser interface connects to the FastAPI `/health` endpoint. Five view states, persistent synthetic notice, retry control, CORS middleware, and accessibility baseline. Backend 254 tests + frontend 47 unit/component + 10 Playwright = 311 total. Staged awaiting commit authorization. No scenario workflows, no real patient data, no AI provider, no persistence beyond in-memory.
 
 ## Safety disclaimer
 
@@ -53,46 +53,82 @@ This project uses only synthetic demonstration data. It is not a medical device,
 
 **Session persistence:** Sessions are stored in memory only. A server restart clears all sessions. CCC-2A, CCC-2B, and CCC-2C sessions are stored in three independent repositories. This is expected behavior through CCC-2C.
 
-No frontend, database, AI provider, or deployment configuration exists yet.
+No scenario workflows, database, AI provider, or deployment configuration exists yet.
 
-## Local backend setup
+## Local setup
+
+### Backend
 
 Requirements: Python 3.14, pip 26+
 
 ```powershell
 # From repository root
 python -m venv backend\.venv
-
-# Install project and dev dependencies
 Set-Location backend
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-## Test command
-
+Run backend tests:
 ```powershell
 # From backend directory
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Server start command
-
+Start backend:
 ```powershell
-# From backend directory
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# From backend directory — set CORS origin to match frontend
+$env:CORS_ALLOW_ORIGINS = "http://localhost:3000"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 Then visit:
-- Health endpoint: http://127.0.0.1:8000/health
-- Interactive docs: http://127.0.0.1:8000/docs
+- Health endpoint: http://localhost:8000/health
+- Interactive docs: http://localhost:8000/docs
+
+### Frontend
+
+Requirements: Node.js 20.9+
+
+```powershell
+# From repository root
+Set-Location frontend
+npm.cmd install
+```
+
+Copy environment template:
+```powershell
+Copy-Item .env.local.example .env.local
+# Edit .env.local and set NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+```
+
+Run frontend development server:
+```powershell
+npm.cmd run dev
+```
+
+Run all checks:
+```powershell
+npm.cmd run lint
+npm.cmd run type-check
+npm.cmd run test
+npm.cmd run build
+npm.cmd run test:e2e   # starts both servers automatically
+```
+
+### Environment variables
+
+| Variable | Required | Default when absent | Purpose |
+|---|---|---|---|
+| `CORS_ALLOW_ORIGINS` | Backend | `http://localhost:3000` | Comma-separated allowed browser origins |
+| `NEXT_PUBLIC_API_BASE_URL` | Frontend | *(configuration_error shown)* | Backend base URL for health fetch |
 
 ## Current exclusions
 
-- No frontend (planned for CCC-3)
-- No database (planned for CCC-4)
-- No AI provider (planned for CCC-5)
-- No deployment or Docker (planned for CCC-6)
+- No scenario workflows in the frontend (UI-1 planned)
+- No database (planned)
+- No AI provider (planned)
+- No deployment or Docker (planned)
 - No real patient data (all data synthetic by design)
 
 ## Roadmap summary
@@ -104,6 +140,8 @@ Then visit:
 | CCC-2A | First deterministic scenario         | Complete |
 | CCC-2B | Second scenario                      | Complete |
 | CCC-2C | Third scenario                       | Complete |
+| UI-0   | Frontend health connection           | Implemented (awaiting commit) |
+| UI-1   | CCC-2B scenario workflow             | Planned  |
 | CCC-3  | Next.js guided caregiver interface   | Planned  |
 | CCC-4  | Persistence                          | Planned  |
 | CCC-5  | Optional explanation provider        | Planned  |

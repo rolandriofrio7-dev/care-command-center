@@ -8,7 +8,7 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 
 ## Current completed phase
 
-**CCC-2C** — Third deterministic scenario. Reference pattern comparison lifecycle implemented and verified. In-memory session store. 245 automated tests passing. No abstraction extracted from the three scenarios.
+**UI-0** — Frontend foundation. Next.js browser interface connects to the FastAPI `/health` endpoint. Five view states implemented (`loading`, `connected`, `backend_unavailable`, `malformed_response`, `configuration_error`). Retry control for recoverable failures. Persistent synthetic notice. CORS middleware with startup validation. 254 backend + 47 unit/component + 10 Playwright = 311 total tests passing. Staged, awaiting commit authorization.
 
 ## Mandatory reading order
 
@@ -87,7 +87,7 @@ Do not implement any phase beyond the current approved scope.
 
 Do not install dependencies outside the approved list.
 
-Do not create frontend files until CCC-3 is approved.
+Do not implement scenario workflows (UI-1) until explicitly authorized.
 
 Do not create AI provider integrations until CCC-5 is approved.
 

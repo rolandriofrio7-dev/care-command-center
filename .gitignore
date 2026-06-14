@@ -16,6 +16,7 @@ develop-eggs/
 .installed.cfg
 lib/
 lib64/
+!frontend/lib/
 .eggs/
 
 # Virtual environments
@@ -66,3 +67,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# Local screenshot artifacts (never commit screenshots)
+artifacts/

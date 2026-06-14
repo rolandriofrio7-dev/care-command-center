@@ -397,3 +397,147 @@ No system-authored runtime content (generator output, annotation explanation, ca
 - [ ] Roland authorizes feature-branch commit before `git commit` is run
 - [ ] Roland authorizes merge before `git merge --ff-only` is run
 - [ ] Roland authorizes push (deferred)
+
+---
+
+## UI-0 Verification Checklist
+
+### Backend additions
+
+- [ ] `backend/app/main.py` — `_parse_cors_origins()` added, `CORSMiddleware` registered via `app.add_middleware()`
+- [ ] `backend/tests/test_cors.py` — 9 tests: 6 parser unit tests + 3 CORS integration tests
+- [ ] `backend/` test count: `pytest -q` reports `254 passed, 0 failed`
+
+### CORS parser behavior
+
+- [ ] `None` → `["http://localhost:3000"]`
+- [ ] blank/whitespace → `["http://localhost:3000"]`
+- [ ] valid comma-separated origins → trimmed, deduplicated, returned in first-occurrence order
+- [ ] wildcard `*` → `ValueError` with "wildcard" in message
+- [ ] non-http/https scheme → `ValueError` with "scheme" in message
+- [ ] non-empty path component → `ValueError` with "path" in message
+
+### CORS integration behavior
+
+- [ ] GET with matching configured origin → `Access-Control-Allow-Origin` header present
+- [ ] OPTIONS preflight with matching configured origin → CORS headers present
+- [ ] GET with unconfigured origin → no `Access-Control-Allow-Origin` header matching that origin
+
+### Frontend manifest (29 added files)
+
+- [ ] `frontend/package.json`
+- [ ] `frontend/tsconfig.json`
+- [ ] `frontend/next.config.ts`
+- [ ] `frontend/eslint.config.mjs`
+- [ ] `frontend/vitest.config.mts`
+- [ ] `frontend/vitest.setup.ts`
+- [ ] `frontend/playwright.config.ts`
+- [ ] `frontend/.env.local.example`
+- [ ] `frontend/.gitignore`
+- [ ] `frontend/app/layout.tsx`
+- [ ] `frontend/app/page.tsx`
+- [ ] `frontend/app/globals.css`
+- [ ] `frontend/app/page.module.css`
+- [ ] `frontend/lib/types/health.ts`
+- [ ] `frontend/lib/health-validator.ts`
+- [ ] `frontend/lib/health-client.ts`
+- [ ] `frontend/components/SyntheticIdentityBanner.tsx`
+- [ ] `frontend/components/SyntheticIdentityBanner.module.css`
+- [ ] `frontend/components/HealthStatus.tsx`
+- [ ] `frontend/components/HealthStatus.module.css`
+- [ ] `frontend/__tests__/health-validator.test.ts`
+- [ ] `frontend/__tests__/health-client.test.ts`
+- [ ] `frontend/__tests__/HealthStatus.test.tsx`
+- [ ] `frontend/__tests__/SyntheticIdentityBanner.test.tsx`
+- [ ] `frontend/__tests__/page.test.tsx`
+- [ ] `frontend/e2e/health-check.spec.ts`
+- [ ] `frontend/package-lock.json`
+- [ ] `frontend/next-env.d.ts`
+- [ ] (screenshots excluded: `artifacts/` is gitignored)
+
+### Modified files (6)
+
+- [ ] `backend/app/main.py` — CORS additions only
+- [ ] `.gitignore` — `artifacts/` added
+- [ ] `CLAUDE.md` — current phase updated to UI-0
+- [ ] `README.md` — UI-0 status, frontend setup, environment variables
+- [ ] `docs/implementation-plan.md` — UI-0 phase definition added
+- [ ] `docs/verification-plan.md` — this checklist added
+
+### Five view states
+
+- [ ] `loading` — renders "Connecting to demonstration system…"; no retry button
+- [ ] `connected` — renders all five live backend fields; no retry button
+- [ ] `backend_unavailable` — renders recovery message; retry button visible and operable
+- [ ] `malformed_response` — renders message; retry button visible and operable
+- [ ] `configuration_error` — renders configuration message; NO retry button
+
+### Synthetic notice
+
+- [ ] Exact text: `SYNTHETIC DEMONSTRATION DATA ONLY — NOT REAL PATIENT DATA.`
+- [ ] Visible in every view state
+- [ ] Not hidden from assistive technology
+- [ ] Does not require interaction to reveal
+- [ ] Not dismissible
+
+### Accessibility automated
+
+- [ ] axe scan: zero violations (verified in `axe_scan_reports_no_automatically_detectable_violations`)
+- [ ] All interactive controls reachable by keyboard
+- [ ] `role="status"` live region present and announces state changes
+
+### Accessibility manual
+
+- [ ] Tab order reaches retry button when visible
+- [ ] Retry button activates with Enter and Space
+- [ ] Visible focus ring on retry button
+- [ ] Live region announces loading then connected (or error)
+- [ ] Synthetic notice announced by screen reader
+- [ ] Layout functional at 400% zoom
+- [ ] Reduced-motion: no animation issues
+- [ ] Desktop 1280×800 layout clean
+- [ ] Mobile 375×812 layout clean
+
+### Screenshots
+
+- [ ] `artifacts/ui-0/ui0-desktop-loading.png` captured (1280×800)
+- [ ] `artifacts/ui-0/ui0-desktop-connected.png` captured with live CCC-2C phase value (1280×800)
+- [ ] `artifacts/ui-0/ui0-desktop-backend-unavailable.png` captured with retry button (1280×800)
+- [ ] `artifacts/ui-0/ui0-mobile-loading.png` captured (375×812)
+- [ ] `artifacts/ui-0/ui0-mobile-connected.png` captured (375×812)
+- [ ] Screenshots not staged (in gitignored `artifacts/`)
+
+### Safety-language review
+
+No frontend-authored copy contains: diagnos, urgent, emergency, critical, normal, abnormal, safe, unsafe, warning (as clinical), alert (as clinical), treatment, medication, recommend, action required, contact healthcare.
+
+### Test counts
+
+- [ ] Backend: `254 passed, 0 failed` — `& ".\.venv\Scripts\python.exe" -m pytest -q`
+- [ ] Frontend unit/component: `47 passed` — `npm.cmd run test`
+  - health-validator.test.ts: 16 tests
+  - health-client.test.ts: 9 tests
+  - HealthStatus.test.tsx: 13 tests
+  - SyntheticIdentityBanner.test.tsx: 5 tests
+  - page.test.tsx: 4 tests
+- [ ] Playwright e2e: `10 passed` — `npm.cmd run test:e2e`
+- [ ] Total: 311 passed
+
+### CI checks
+
+- [ ] `npm.cmd run lint` — zero errors
+- [ ] `npm.cmd run type-check` — zero errors
+- [ ] `npm.cmd run build` — success
+
+### Staged diff
+
+- [ ] `git diff --cached --check` — clean (no whitespace errors)
+- [ ] `git diff --cached --name-status` — exactly 29 A and 6 M (35 total)
+- [ ] `git status --short` — exactly 35 staged files, nothing unstaged
+- [ ] Screenshot files NOT staged (gitignored)
+
+### Stop gate
+
+- [ ] No commit, merge, push, or deployment performed
+- [ ] UI-1 not started
+- [ ] Roland reviews staged diff and screenshots before authorizing commit

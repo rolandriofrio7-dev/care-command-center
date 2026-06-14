@@ -131,7 +131,61 @@ All documentation files exist, are internally consistent, accurately describe ap
 - Full pytest output for all three scenarios
 - Reuse and abstraction summary
 
-**Stop gate:** Roland reviews before CCC-3 begins.
+**Stop gate:** Roland reviews before UI-0 begins.
+
+---
+
+## UI-0 — Frontend health connection foundation
+
+**Deliverable:**
+- Next.js 16 + TypeScript frontend, App Router
+- Five view states: `loading`, `connected`, `backend_unavailable`, `malformed_response`, `configuration_error`
+- Live connection to FastAPI `/health` endpoint with runtime response validation
+- Persistent synthetic notice: `SYNTHETIC DEMONSTRATION DATA ONLY — NOT REAL PATIENT DATA.`
+- Retry control for recoverable failure states (`backend_unavailable`, `malformed_response`)
+- Configuration error state is non-retryable
+- CORS middleware on FastAPI with startup validation
+- WCAG 2.2 AA accessibility target (automated axe scan + manual)
+- 254 backend tests + 47 frontend unit/component + 10 Playwright = 311 total
+
+**Dependency:** CCC-2C verified. Roland approves UI-0 scope, toolchain, and manifest.
+
+**Toolchain (locked):**
+- Next.js 16.2.9, React 19.2.7, TypeScript 6.0.3
+- Vitest 4.1.8 + jsdom + @testing-library/react
+- @playwright/test 1.60.0 + @axe-core/playwright 4.11.3
+- eslint 9.39.4 + eslint-config-next 16.2.9
+
+**Environment variables:**
+- `CORS_ALLOW_ORIGINS` (backend): comma-separated allowed origins; defaults to `http://localhost:3000`
+- `NEXT_PUBLIC_API_BASE_URL` (frontend): backend base URL; absence/blank → `configuration_error` state
+
+**Definition of done:**
+- Frontend renders in Chromium browser
+- Live `/health` response displayed (implemented_phase, data_mode, system, diagnostic, ai_required)
+- All five view states implemented and testable
+- Retry control works for recoverable failures; absent for `configuration_error`
+- Synthetic notice always visible
+- Lint: zero errors; type-check: zero errors; build: success
+- Backend tests: 254 passed; frontend unit: 47 passed; Playwright: 10 passed
+- Automated axe scan: zero violations
+- Exactly 35 tracked files staged (29 added + 6 modified)
+- No scenario workflows, no session creation, no care-plan or observation UI
+
+**Evidence required:**
+- Exact test output for all three test suites
+- Five screenshots captured in `artifacts/ui-0/`
+- `git diff --cached --name-status` confirming exactly 35 files
+
+**Stop gate:** Roland reviews and approves before UI-0 commit and before UI-1 begins.
+
+---
+
+## UI-1 — CCC-2B scenario workflow
+
+**Dependency:** UI-0 committed. Roland approves UI-1 scope.
+
+**Deliverable:** Planned, not yet defined.
 
 ---
 

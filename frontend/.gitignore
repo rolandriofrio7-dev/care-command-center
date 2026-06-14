@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# next.js build output
+.next/
+out/
+
+# local environment files
+.env.local
+.env.*.local
+
+# playwright artifacts
+test-results/
+playwright-report/
+
+# typescript incremental build
+*.tsbuildinfo
