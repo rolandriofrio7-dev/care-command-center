@@ -207,6 +207,41 @@
   margin: 0;
 }
 
+.actionButton {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color var(--transition-base);
+  min-height: 44px;
+}
+
+.actionButton:hover:not(:disabled) {
+  background-color: var(--color-bg);
+}
+
+.actionButton:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.actionButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actionMessage {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-3);
+  font-style: italic;
+}
+
 @media (max-width: 360px) {
   .fieldRow {
     flex-direction: column;

@@ -143,7 +143,7 @@ test.describe("routine-session", () => {
     );
     expect(
       await page
-        .getByRole("heading", { name: /consistency check/i })
+        .getByRole("heading", { name: "Consistency Check", exact: true })
         .count()
     ).toBe(0);
   });

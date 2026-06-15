@@ -8,7 +8,7 @@ It is not a diagnostic tool. It does not process real patient data. All telemetr
 
 ## Current completed phase
 
-**UI-1** — Read-only CCC-2B routine-session workspace. Server-rendered route `/routine/[sessionId]` displays live synthetic session state fetched from the FastAPI backend. Client component handles four CCC-2B session states (`check_initiated`, `consistency_assessed`, `observation_recorded`, `resolved`) with conditional section rendering. Graceful secondary-fetch degradation (care-plan / summary). Retry control for recoverable failures. WCAG 2.2 AA: live region, keyboard-operable retry, `<time dateTime>` timestamps, 320 px reflow. 254 backend + 136 unit/component + 30 Playwright = 420 total tests passing. Unstaged, awaiting commit authorization.
+**UI-2** — CCC-2B caregiver action workspace. Adds four explicit caregiver-initiated mutations on top of the UI-1 read-only layer. Static landing page `/routine` (Start New Session → `POST /api/v1/routine-sessions` → redirect). Session page gains: Run Consistency Check button (`check_initiated` state only), ObservationForm with client-side validation and 1000-character limit (`consistency_assessed` state only), Close Session Record button (`observation_recorded` state only). All mutations are explicit, non-automatic, non-optimistic, and in-flight-guarded against duplicate POSTs. Post-mutation GET refetch for authoritative state. 409 conflict triggers refetch. Network uncertainty shows non-retrying message. WCAG 2.2 AA: `aria-invalid`, `aria-describedby`, `aria-live`, character count, 320 px reflow. 254 backend + 240 unit/component + 52 Playwright = 546 total tests passing. Unstaged, awaiting commit authorization.
 
 ## Mandatory reading order
 

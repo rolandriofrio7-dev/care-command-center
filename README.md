@@ -4,7 +4,7 @@ A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or fami
 
 ## Current status
 
-**UI-1 — Read-only CCC-2B routine-session workspace implemented.** Server-rendered route `/routine/[sessionId]` displays live synthetic session state from the FastAPI backend. Renders four session states, conditional sections (consistency check, care plan, caregiver note, session summary), audit history with actor labels and transition display. Retry control for recoverable failures. WCAG 2.2 AA accessibility. Backend 254 tests + frontend 136 unit/component + 30 Playwright = 420 total. Unstaged awaiting commit authorization. No state-changing frontend actions, no real patient data, no AI provider, no persistence beyond in-memory.
+**UI-2 — CCC-2B caregiver action workspace implemented.** Adds four explicit caregiver-initiated mutations on top of the UI-1 read-only layer. Static landing page `/routine` (Start New Session → `POST /api/v1/routine-sessions` → redirect). Session page gains: Run Consistency Check button (`check_initiated` state only), ObservationForm with client-side validation and 1000-character limit (`consistency_assessed` state only), Close Session Record button (`observation_recorded` state only). All mutations are explicit, non-automatic, non-optimistic, and in-flight-guarded against duplicate POSTs. Post-mutation GET refetch for authoritative state. 409 conflict triggers refetch. Network uncertainty shows non-retrying message. Accessibility work targeted to WCAG 2.2 AA, including keyboard, axe, focus, and reflow checks. Backend 254 tests + frontend 240 unit/component + 52 Playwright = 546 total. Unstaged awaiting commit authorization. No real patient data, no AI provider, no persistence beyond in-memory.
 
 ## Safety disclaimer
 
@@ -123,11 +123,10 @@ npm.cmd run test:e2e   # starts both servers automatically
 | `CORS_ALLOW_ORIGINS` | Backend | `http://localhost:3000` | Comma-separated allowed browser origins |
 | `NEXT_PUBLIC_API_BASE_URL` | Frontend | *(configuration_error shown)* | Backend base URL for health fetch |
 
-**UI-1 route:** Visit `http://localhost:3000/routine/<session-id>` to view a live CCC-2B routine session. Create a session first via `POST /api/v1/routine-sessions`.
+**UI-2 routes:** Visit `http://localhost:3000/routine` to start a new demonstration session (creates a session via `POST /api/v1/routine-sessions` and redirects to the session workspace). Visit `http://localhost:3000/routine/<session-id>` directly to view an existing session and access all available caregiver actions.
 
 ## Current exclusions
 
-- No state-changing frontend actions (read-only workspace only)
 - No database (planned)
 - No AI provider (planned)
 - No deployment or Docker (planned)
@@ -143,7 +142,8 @@ npm.cmd run test:e2e   # starts both servers automatically
 | CCC-2B | Second scenario                      | Complete |
 | CCC-2C | Third scenario                       | Complete |
 | UI-0   | Frontend health connection           | Complete |
-| UI-1   | CCC-2B read-only workspace           | Implemented (awaiting commit) |
+| UI-1   | CCC-2B read-only workspace           | Complete |
+| UI-2   | CCC-2B caregiver action workspace    | Implemented (awaiting commit) |
 | CCC-3  | Next.js guided caregiver interface   | Planned  |
 | CCC-4  | Persistence                          | Planned  |
 | CCC-5  | Optional explanation provider        | Planned  |

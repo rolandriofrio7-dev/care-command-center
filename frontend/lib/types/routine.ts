@@ -136,3 +136,63 @@ export type RoutineSessionViewState =
   | { status: "session_not_found" }
   | { status: "malformed_response" }
   | { status: "configuration_error" };
+
+// --- Mutation response types ---
+
+export interface RoutineConsistencyAssessmentResponse {
+  session_id: string;
+  state: string;
+  data_mode: string;
+  consistency_assessment: RoutineConsistencyAssessment;
+}
+
+export interface RoutineObservationResponse {
+  session_id: string;
+  state: string;
+  data_mode: string;
+  observation: Observation;
+}
+
+export interface RoutineResolveResponse {
+  session_id: string;
+  state: string;
+  data_mode: string;
+  resolved_at: string;
+}
+
+// --- Mutation result unions ---
+
+export type CreateSessionMutationResult =
+  | { status: "created"; session: RoutineScenarioSession }
+  | { status: "configuration_error" }
+  | { status: "backend_unavailable" }
+  | { status: "malformed_response" }
+  | { status: "unexpected_error"; httpStatus?: number };
+
+export type ConsistencyAssessmentMutationResult =
+  | { status: "success"; data: RoutineConsistencyAssessmentResponse }
+  | { status: "configuration_error" }
+  | { status: "session_not_found" }
+  | { status: "conflict" }
+  | { status: "backend_unavailable" }
+  | { status: "malformed_response" }
+  | { status: "unexpected_error"; httpStatus?: number };
+
+export type ObservationMutationResult =
+  | { status: "created"; data: RoutineObservationResponse }
+  | { status: "configuration_error" }
+  | { status: "session_not_found" }
+  | { status: "conflict" }
+  | { status: "validation_error"; message: string }
+  | { status: "backend_unavailable" }
+  | { status: "malformed_response" }
+  | { status: "unexpected_error"; httpStatus?: number };
+
+export type ResolveMutationResult =
+  | { status: "success"; data: RoutineResolveResponse }
+  | { status: "configuration_error" }
+  | { status: "session_not_found" }
+  | { status: "conflict" }
+  | { status: "backend_unavailable" }
+  | { status: "malformed_response" }
+  | { status: "unexpected_error"; httpStatus?: number };

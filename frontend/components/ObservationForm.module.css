@@ -1,0 +1,118 @@
+.section {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-6);
+}
+
+.heading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-primary);
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.helperText {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 120px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.textarea[aria-invalid="true"] {
+  border-color: #dc3545;
+}
+
+.charCount {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  text-align: right;
+}
+
+.errorMessage {
+  font-size: 0.875rem;
+  color: #dc3545;
+  margin: 0 0 var(--space-3);
+}
+
+.statusMessage {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-3);
+  font-style: italic;
+}
+
+.submitButton {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color var(--transition-base);
+  min-height: 44px;
+}
+
+.submitButton:hover:not(:disabled) {
+  background-color: var(--color-bg);
+}
+
+.submitButton:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 360px) {
+  .section {
+    padding: var(--space-3);
+  }
+
+  .charCount {
+    text-align: left;
+  }
+
+  .submitButton {
+    width: 100%;
+  }
+}

@@ -655,3 +655,120 @@ No frontend-authored copy (status messages, section headings, field labels, attr
 - [x] Implementation complete; nothing staged, committed, merged, or pushed
 - [x] UI-2 not started
 - [x] Roland reviews unstaged diff and screenshots before authorizing commit
+
+---
+
+## UI-2 Verification Checklist
+
+### Manifest — Added files (13)
+
+- [x] `frontend/lib/routine-mutation-validator.ts` — Four response validators (`validateCreateRoutineSessionResponse`, `validateConsistencyAssessmentResponse`, `validateRoutineObservationResponse`, `validateResolveRoutineSessionResponse`); reuses `validateRoutineSession` from `routine-validator.ts`; duplicates `requireObject`/`requireString` locally per no-shared-private-utility constraint
+- [x] `frontend/lib/routine-mutation-client.ts` — Four POST functions (`createRoutineSession`, `runConsistencyAssessment`, `recordRoutineObservation`, `resolveRoutineSession`); discriminated union result types; `encodeURIComponent` on session IDs; no throws from client functions; network errors → `backend_unavailable`; 409 → `conflict`; 404 → `session_not_found`
+- [x] `frontend/app/routine/page.tsx` — Server component; renders h1 "New Demonstration Session", safety line, and `<RoutineLandingWorkspace />`
+- [x] `frontend/app/routine/page.module.css` — Page layout styles (`.main`, `.heading`, `.safetyLine`)
+- [x] `frontend/components/RoutineLandingWorkspace.tsx` — "use client"; `createRoutineSession()` on button click; `useRef(false)` in-flight guard against duplicate POSTs; `router.push` to session page on success; error states: backend unavailable, configuration error, malformed response; button shows "Starting..." while pending
+- [x] `frontend/components/RoutineLandingWorkspace.module.css` — Component styles (`.workspace`, `.startButton`, `.description`, `.errorMessage`)
+- [x] `frontend/components/ObservationForm.tsx` — "use client"; `useId()` for accessible label/textarea association; client-side validation: empty, whitespace-only, exceeds 1000 characters; 1000-character live count; `recordRoutineObservation()` on submit; `useRef(false)` in-flight guard; `aria-invalid`, `aria-describedby`, `aria-live="off"` character count; button shows "Recording..." while pending
+- [x] `frontend/components/ObservationForm.module.css` — Component styles; `[aria-invalid="true"]` border-color highlight; 320 px reflow (`box-sizing: border-box`)
+- [x] `frontend/__tests__/routine-mutation-validator.test.ts` — 32 tests across all four validators
+- [x] `frontend/__tests__/routine-mutation-client.test.ts` — 28 tests across all four mutation functions
+- [x] `frontend/__tests__/RoutineLandingWorkspace.test.tsx` — 14 tests including in-flight guard, success redirect, all error states
+- [x] `frontend/__tests__/ObservationForm.test.tsx` — 20 tests including validation, character count, in-flight guard, accessible label association
+- [x] `frontend/e2e/routine-caregiver-actions.spec.ts` — 22 Playwright tests: landing page (4), start new session (3), run consistency check (4), record observation (5), close session record (3), axe scans (3)
+
+### Modified files (8)
+
+- [x] `frontend/components/RoutineSessionWorkspace.tsx` — Adds `MutationActionState` type; imports `runConsistencyAssessment`, `resolveRoutineSession`, `ObservationForm`; `useRef(false)` in-flight refs for consistency and close actions; `handleMutationRefresh` callback (resets both action states + re-triggers session load); `handleRunConsistencyCheck`, `handleCloseSession`, `handleObservationSuccess` callbacks; consistency check action section (visible at `check_initiated` only); `ObservationForm` (visible at `consistency_assessed` when assessment non-null); close session action section (visible at `observation_recorded` only)
+- [x] `frontend/lib/types/routine.ts` — Adds `RoutineConsistencyAssessmentResponse`, `RoutineObservationResponse`, `RoutineResolveResponse`; four mutation result discriminated unions (`CreateSessionMutationResult`, `ConsistencyAssessmentMutationResult`, `ObservationMutationResult`, `ResolveMutationResult`)
+- [x] `frontend/__tests__/RoutineSessionWorkspace.test.tsx` — 10 new action tests (consistency button visibility, disabled-while-pending, success refetch, ObservationForm conditional, observation success callback, close button visibility, disabled-while-pending, success refetch, network-uncertainty message, not-found message); fixed `/consistency check/i` selector to `"Consistency Check"` exact match to avoid false match against new "Run Consistency Check" heading
+- [x] `CLAUDE.md` — current phase updated to UI-2; test count updated to 546
+- [x] `README.md` — UI-2 status; UI-2 route documentation; exclusions updated; roadmap updated (UI-1 Complete, UI-2 Implemented)
+- [x] `docs/verification-plan.md` — this checklist added
+
+**Accepted deviations (not in original approved manifest; accepted by reconciliation gate):**
+
+- [x] `frontend/components/RoutineSessionWorkspace.module.css` — Adds `.actionButton` (44 px min-height, hover, focus-visible, disabled styles) and `.actionMessage` classes referenced by `RoutineSessionWorkspace.tsx`; purely additive (0 existing classes altered); not in original manifest because the manifest listed only the `.tsx` file, but the CSS companion is an implicit necessity
+- [x] `frontend/e2e/routine-session.spec.ts` — Single selector narrowed from `/consistency check/i` to `"Consistency Check"` (exact: true) to prevent false match against the new "Run Consistency Check" action heading introduced in UI-2; assertion value (`toBe(0)`) and test intent unchanged; no assertion weakened
+
+### Route behavior
+
+- [x] `GET /routine` — static landing page; h1 "New Demonstration Session"; "Start New Session" button; safety framing text
+- [x] `POST /api/v1/routine-sessions` triggered on button click; button shows "Starting..." while pending; disabled during POST
+- [x] Successful POST → `router.push` to `/routine/<session-id>`; no intermediate polling; authoritative state from GET
+- [x] Landing page backend unavailable → error message; no silent retry
+- [x] Landing page configuration error → error message
+- [x] Landing page malformed response → error message
+- [x] `GET /routine/<session-id>` — session workspace with all UI-1 display sections
+- [x] `check_initiated` → "Run Consistency Check" action section visible; `POST /consistency-assessment` on button click
+- [x] After consistency-assessment POST → `handleMutationRefresh` refetches session; page advances to `consistency_assessed`
+- [x] `consistency_assessed` → ObservationForm visible; "Run Consistency Check" action section absent
+- [x] After observation POST → `handleMutationRefresh` refetches session; page advances to `observation_recorded`
+- [x] `observation_recorded` → "Close Session Record" action section visible; ObservationForm absent
+- [x] After resolve POST → `handleMutationRefresh` refetches session; page advances to `resolved`
+- [x] `resolved` → no action sections visible
+
+### Mutation behavior
+
+- [x] All four mutations are explicit: require a discrete user button press
+- [x] No mutation is automatic, optimistic, or silently retried
+- [x] `useRef(false)` in-flight guard prevents duplicate POSTs before React re-render
+- [x] On `success`: refetch authoritative backend state; update view to new session snapshot
+- [x] On `conflict` (409): trigger `handleMutationRefresh` (reset both action states + refetch)
+- [x] On `backend_unavailable`: show non-retrying message; offer GET-only page refresh; do NOT re-POST
+- [x] On `session_not_found` (404): show "no longer available" message
+- [x] Button disabled and copy changes to "…ing" while POST is in flight
+
+### WCAG 2.2 AA
+
+- [x] ObservationForm: `useId()` generates stable label/textarea `for`/`id` association
+- [x] ObservationForm: `aria-invalid="true"` set on textarea when validation error present
+- [x] ObservationForm: `aria-describedby` links textarea to validation error message
+- [x] ObservationForm: character count live region uses `aria-live="off"` (updates on change, not intrusive)
+- [x] Action buttons: `min-height: 44px` (WCAG 2.5.8 touch target)
+- [x] Action buttons: `:focus-visible` outline (2 px, `--color-focus-ring`, 2 px offset)
+- [x] ObservationForm CSS: `box-sizing: border-box` ensures 320 px reflow without horizontal scroll
+- [x] axe scan: zero violations at `/routine` landing page
+- [x] axe scan: zero violations at `check_initiated` session page
+- [x] axe scan: zero violations at `consistency_assessed` session page (ObservationForm visible)
+
+### Safety-language review
+
+- [x] No mutation UI copy (button labels, action headings, status messages) contains: diagnos, urgent, emergency, critical, normal, abnormal, safe, unsafe, warning (clinical), alert (clinical), treatment, medication, recommend, action required
+- [x] Landing page safety line: "This synthetic demonstration supports review and does not replace caregiver or clinical judgment."
+- [x] No caregiver observation text is reinterpreted, annotated, or modified before storage
+
+### Test counts
+
+- [x] Backend: `254 passed, 0 failed` — unchanged from UI-0 and UI-1
+- [x] Frontend unit/component: `240 passed` — `npm.cmd run test`
+  - (UI-0 tests: 47 unchanged)
+  - routine-validator.test.ts: 40 tests (UI-1, unchanged)
+  - routine-client.test.ts: 20 tests (UI-1, unchanged)
+  - RoutineSessionWorkspace.test.tsx: 39 tests (29 UI-1 + 10 UI-2 additions)
+  - routine-mutation-validator.test.ts: 32 tests (UI-2)
+  - routine-mutation-client.test.ts: 28 tests (UI-2)
+  - RoutineLandingWorkspace.test.tsx: 14 tests (UI-2)
+  - ObservationForm.test.tsx: 20 tests (UI-2)
+- [x] Playwright e2e: `52 passed` — `npm.cmd run test:e2e`
+  - health-check.spec.ts: 10 tests (UI-0, unchanged)
+  - routine-session.spec.ts: 20 tests (UI-1, unchanged)
+  - routine-caregiver-actions.spec.ts: 22 tests (UI-2)
+- [x] Total: 546 passed
+
+### CI checks
+
+- [x] `npm.cmd run lint` — zero errors
+- [x] `npm.cmd run type-check` — zero errors
+- [x] `npm.cmd run build` — success; `/routine` rendered as static, `/routine/[sessionId]` rendered as `ƒ (Dynamic)`
+
+### Unstaged diff
+
+- [x] `git diff --name-status HEAD` shows no tracked-file regressions
+- [x] `git status --short` shows exactly 13 untracked `??` files plus 8 modified files = 21 total changed paths
+- [x] `git diff --cached` is empty (nothing staged)
+
+### Stop gate
+
+- [x] Implementation complete; nothing staged, committed, merged, or pushed
+- [x] UI-3 not started
+- [x] Roland reviews unstaged diff before authorizing staging and commit

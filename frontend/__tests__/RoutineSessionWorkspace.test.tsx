@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import RoutineSessionWorkspace from "../components/RoutineSessionWorkspace";
 import * as routineClient from "../lib/routine-client";
+import * as mutationClient from "../lib/routine-mutation-client";
 
 const SESSION_ID = "abcdef01-0000-0000-0000-000000000001";
 
@@ -256,7 +257,7 @@ describe("RoutineSessionWorkspace", () => {
       expect(screen.getByText("check_initiated")).toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("heading", { name: /consistency check/i })
+      screen.queryByRole("heading", { name: "Consistency Check" })
     ).toBeNull();
   });
 
@@ -477,5 +478,172 @@ describe("RoutineSessionWorkspace", () => {
     for (const term of PROHIBITED) {
       expect(content, `Prohibited term found: "${term}"`).not.toContain(term);
     }
+  });
+
+  it("consistency_check_button_visible_when_check_initiated", async () => {
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /run consistency check/i })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("consistency_check_button_hidden_when_consistency_assessed", async () => {
+    vi.spyOn(routineClient, "fetchRoutineSession").mockResolvedValue({
+      status: "session_found",
+      session: SESSION_CONSISTENCY_ASSESSED,
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(screen.getByText("consistency_assessed")).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole("button", { name: /run consistency check/i })
+    ).toBeNull();
+  });
+
+  it("consistency_check_button_shows_pending_while_posting", async () => {
+    vi.spyOn(mutationClient, "runConsistencyAssessment").mockReturnValue(
+      new Promise(() => {})
+    );
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /run consistency check/i })
+      ).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /run consistency check/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /running/i })).toBeDisabled();
+    });
+  });
+
+  it("consistency_check_success_triggers_session_refetch", async () => {
+    const fetchSpy = vi
+      .spyOn(routineClient, "fetchRoutineSession")
+      .mockResolvedValue({ status: "session_found", session: SESSION_CHECK_INITIATED });
+    vi.spyOn(mutationClient, "runConsistencyAssessment").mockResolvedValue({
+      status: "success",
+      data: {
+        session_id: SESSION_ID,
+        state: "consistency_assessed",
+        data_mode: "synthetic_only",
+        consistency_assessment: VALID_CONSISTENCY,
+      },
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /run consistency check/i })
+      ).toBeInTheDocument();
+    });
+    const callsBefore = fetchSpy.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: /run consistency check/i }));
+    await waitFor(() => {
+      expect(fetchSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
+  });
+
+  it("consistency_check_conflict_triggers_session_refetch", async () => {
+    const fetchSpy = vi
+      .spyOn(routineClient, "fetchRoutineSession")
+      .mockResolvedValue({ status: "session_found", session: SESSION_CHECK_INITIATED });
+    vi.spyOn(mutationClient, "runConsistencyAssessment").mockResolvedValue({
+      status: "conflict",
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /run consistency check/i })
+      ).toBeInTheDocument();
+    });
+    const callsBefore = fetchSpy.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: /run consistency check/i }));
+    await waitFor(() => {
+      expect(fetchSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
+  });
+
+  it("close_session_button_visible_when_observation_recorded", async () => {
+    vi.spyOn(routineClient, "fetchRoutineSession").mockResolvedValue({
+      status: "session_found",
+      session: SESSION_OBSERVATION_RECORDED,
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /close session record/i })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("close_session_button_hidden_when_check_initiated", async () => {
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(screen.getByText("check_initiated")).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole("button", { name: /close session record/i })
+    ).toBeNull();
+  });
+
+  it("close_session_button_shows_pending_while_posting", async () => {
+    vi.spyOn(routineClient, "fetchRoutineSession").mockResolvedValue({
+      status: "session_found",
+      session: SESSION_OBSERVATION_RECORDED,
+    });
+    vi.spyOn(mutationClient, "resolveRoutineSession").mockReturnValue(
+      new Promise(() => {})
+    );
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /close session record/i })
+      ).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /close session record/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /closing/i })).toBeDisabled();
+    });
+  });
+
+  it("close_session_success_triggers_session_refetch", async () => {
+    const fetchSpy = vi
+      .spyOn(routineClient, "fetchRoutineSession")
+      .mockResolvedValue({ status: "session_found", session: SESSION_OBSERVATION_RECORDED });
+    vi.spyOn(mutationClient, "resolveRoutineSession").mockResolvedValue({
+      status: "success",
+      data: {
+        session_id: SESSION_ID,
+        state: "resolved",
+        data_mode: "synthetic_only",
+        resolved_at: "2024-01-01T12:15:00Z",
+      },
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /close session record/i })
+      ).toBeInTheDocument();
+    });
+    const callsBefore = fetchSpy.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: /close session record/i }));
+    await waitFor(() => {
+      expect(fetchSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
+  });
+
+  it("observation_form_visible_when_consistency_assessed", async () => {
+    vi.spyOn(routineClient, "fetchRoutineSession").mockResolvedValue({
+      status: "session_found",
+      session: SESSION_CONSISTENCY_ASSESSED,
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: /record caregiver observation/i })
+      ).toBeInTheDocument();
+    });
   });
 });

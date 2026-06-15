@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type {
   RoutineSessionViewState,
   RoutineScenarioSession,
@@ -13,6 +13,11 @@ import {
   fetchRoutineCarePlan,
   fetchRoutineSummary,
 } from "../lib/routine-client";
+import {
+  runConsistencyAssessment,
+  resolveRoutineSession,
+} from "../lib/routine-mutation-client";
+import ObservationForm from "./ObservationForm";
 import styles from "./RoutineSessionWorkspace.module.css";
 
 const CARE_PLAN_STATES = new Set([
@@ -28,6 +33,13 @@ const RECOVERABLE_STATES = new Set([
   "malformed_response",
   "session_not_found",
 ]);
+
+type MutationActionState =
+  | { status: "idle" }
+  | { status: "pending" }
+  | { status: "conflict" }
+  | { status: "network_uncertainty" }
+  | { status: "not_found" };
 
 function formatTimestamp(iso: string): string {
   try {
@@ -111,12 +123,26 @@ function SessionContent({
   session,
   carePlan,
   summary,
+  apiBaseUrl,
+  consistencyActionState,
+  onRunConsistencyCheck,
+  closeActionState,
+  onCloseSession,
+  onObservationSuccess,
 }: {
   session: RoutineScenarioSession;
   carePlan: RoutineCarePlanFetchResult;
   summary: RoutineSummaryFetchResult;
+  apiBaseUrl: string | undefined;
+  consistencyActionState: MutationActionState;
+  onRunConsistencyCheck: () => void;
+  closeActionState: MutationActionState;
+  onCloseSession: () => void;
+  onObservationSuccess: () => Promise<void>;
 }) {
   const shortId = session.session_id.slice(0, 8);
+  const isConsistencyPending = consistencyActionState.status === "pending";
+  const isClosePending = closeActionState.status === "pending";
 
   return (
     <>
@@ -213,6 +239,44 @@ function SessionContent({
         )}
       </section>
 
+      {session.state === "check_initiated" && (
+        <section
+          aria-labelledby="consistency-check-action-heading"
+          className={styles.section}
+        >
+          <h2
+            id="consistency-check-action-heading"
+            className={styles.sectionHeading}
+          >
+            Run Consistency Check
+          </h2>
+          {consistencyActionState.status === "conflict" && (
+            <p role="status" className={styles.actionMessage}>
+              Session state changed since last load. Refreshing...
+            </p>
+          )}
+          {consistencyActionState.status === "network_uncertainty" && (
+            <p role="alert" className={styles.actionMessage}>
+              The check could not be confirmed. Refresh to see whether it
+              completed before trying again.
+            </p>
+          )}
+          {consistencyActionState.status === "not_found" && (
+            <p role="alert" className={styles.actionMessage}>
+              This demonstration session is no longer available.
+            </p>
+          )}
+          <button
+            type="button"
+            className={styles.actionButton}
+            disabled={isConsistencyPending}
+            onClick={onRunConsistencyCheck}
+          >
+            {isConsistencyPending ? "Running..." : "Run Consistency Check"}
+          </button>
+        </section>
+      )}
+
       {session.consistency_assessment !== null && (
         <section aria-labelledby="consistency-heading" className={styles.section}>
           <h2 id="consistency-heading" className={styles.sectionHeading}>
@@ -246,6 +310,18 @@ function SessionContent({
           </dl>
         </section>
       )}
+
+      {session.state === "consistency_assessed" &&
+        session.consistency_assessment !== null && (
+          <ObservationForm
+            apiBaseUrl={apiBaseUrl}
+            sessionId={session.session_id}
+            observationPrompt={
+              session.consistency_assessment.observation_prompt
+            }
+            onSuccess={onObservationSuccess}
+          />
+        )}
 
       {carePlan.status === "care_plan_available" && (
         <section aria-labelledby="careplan-heading" className={styles.section}>
@@ -331,6 +407,44 @@ function SessionContent({
           <blockquote className={styles.observationText}>
             {session.observation.observation_text}
           </blockquote>
+        </section>
+      )}
+
+      {session.state === "observation_recorded" && (
+        <section
+          aria-labelledby="close-session-action-heading"
+          className={styles.section}
+        >
+          <h2
+            id="close-session-action-heading"
+            className={styles.sectionHeading}
+          >
+            Close Session Record
+          </h2>
+          {closeActionState.status === "conflict" && (
+            <p role="status" className={styles.actionMessage}>
+              Session state changed since last load. Refreshing...
+            </p>
+          )}
+          {closeActionState.status === "network_uncertainty" && (
+            <p role="alert" className={styles.actionMessage}>
+              The action could not be confirmed. Refresh to check whether it
+              completed before trying again.
+            </p>
+          )}
+          {closeActionState.status === "not_found" && (
+            <p role="alert" className={styles.actionMessage}>
+              This demonstration session is no longer available.
+            </p>
+          )}
+          <button
+            type="button"
+            className={styles.actionButton}
+            disabled={isClosePending}
+            onClick={onCloseSession}
+          >
+            {isClosePending ? "Closing..." : "Close Session Record"}
+          </button>
         </section>
       )}
 
@@ -458,6 +572,12 @@ export default function RoutineSessionWorkspace({
   const [viewState, setViewState] = useState<RoutineSessionViewState>({
     status: "loading",
   });
+  const [consistencyActionState, setConsistencyActionState] =
+    useState<MutationActionState>({ status: "idle" });
+  const [closeActionState, setCloseActionState] =
+    useState<MutationActionState>({ status: "idle" });
+  const isConsistencyInFlight = useRef(false);
+  const isCloseInFlight = useRef(false);
 
   const apiBaseUrl = process.env["NEXT_PUBLIC_API_BASE_URL"];
 
@@ -474,6 +594,87 @@ export default function RoutineSessionWorkspace({
     setViewState({ status: "loading" });
     void performLoad().then(setViewState);
   }, [performLoad]);
+
+  const handleMutationRefresh = useCallback(() => {
+    setConsistencyActionState({ status: "idle" });
+    setCloseActionState({ status: "idle" });
+    setViewState({ status: "loading" });
+    void performLoad().then(setViewState);
+  }, [performLoad]);
+
+  const handleRunConsistencyCheck = useCallback(async () => {
+    if (isConsistencyInFlight.current) return;
+    isConsistencyInFlight.current = true;
+    setConsistencyActionState({ status: "pending" });
+
+    const result = await runConsistencyAssessment(apiBaseUrl, sessionId);
+
+    if (result.status === "success") {
+      isConsistencyInFlight.current = false;
+      handleMutationRefresh();
+      return;
+    }
+
+    if (result.status === "conflict") {
+      isConsistencyInFlight.current = false;
+      setConsistencyActionState({ status: "conflict" });
+      handleMutationRefresh();
+      return;
+    }
+
+    isConsistencyInFlight.current = false;
+
+    if (result.status === "backend_unavailable") {
+      setConsistencyActionState({ status: "network_uncertainty" });
+      return;
+    }
+
+    if (result.status === "session_not_found") {
+      setConsistencyActionState({ status: "not_found" });
+      return;
+    }
+
+    setConsistencyActionState({ status: "idle" });
+  }, [apiBaseUrl, sessionId, handleMutationRefresh]);
+
+  const handleCloseSession = useCallback(async () => {
+    if (isCloseInFlight.current) return;
+    isCloseInFlight.current = true;
+    setCloseActionState({ status: "pending" });
+
+    const result = await resolveRoutineSession(apiBaseUrl, sessionId);
+
+    if (result.status === "success") {
+      isCloseInFlight.current = false;
+      handleMutationRefresh();
+      return;
+    }
+
+    if (result.status === "conflict") {
+      isCloseInFlight.current = false;
+      setCloseActionState({ status: "conflict" });
+      handleMutationRefresh();
+      return;
+    }
+
+    isCloseInFlight.current = false;
+
+    if (result.status === "backend_unavailable") {
+      setCloseActionState({ status: "network_uncertainty" });
+      return;
+    }
+
+    if (result.status === "session_not_found") {
+      setCloseActionState({ status: "not_found" });
+      return;
+    }
+
+    setCloseActionState({ status: "idle" });
+  }, [apiBaseUrl, sessionId, handleMutationRefresh]);
+
+  const handleObservationSuccess = useCallback(async () => {
+    handleMutationRefresh();
+  }, [handleMutationRefresh]);
 
   const isRecoverable = RECOVERABLE_STATES.has(viewState.status);
 
@@ -524,6 +725,12 @@ export default function RoutineSessionWorkspace({
           session={viewState.session}
           carePlan={viewState.carePlan}
           summary={viewState.summary}
+          apiBaseUrl={apiBaseUrl}
+          consistencyActionState={consistencyActionState}
+          onRunConsistencyCheck={handleRunConsistencyCheck}
+          closeActionState={closeActionState}
+          onCloseSession={handleCloseSession}
+          onObservationSuccess={handleObservationSuccess}
         />
       )}
     </section>
