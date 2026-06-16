@@ -1,6 +1,6 @@
 # Care Command Center
 
-A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or family caregiver after infant hospital discharge.
+A synthetic-data, non-diagnostic caregiver-clarity platform for a parent or family caregiver after infant/patient hospital discharge.
 
 ## Current status
 
