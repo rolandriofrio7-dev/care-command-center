@@ -4,11 +4,9 @@ import styles from "./page.module.css";
 export default function RoutineLandingPage() {
   return (
     <main className={styles.main}>
-      <h1 className={styles.heading}>New Demonstration Session</h1>
-      <p className={styles.safetyLine}>
-        This synthetic demonstration supports review and does not replace caregiver or clinical
-        judgment.
-      </p>
+      {/* Accessible page heading retained for assistive technology and the existing
+          test contract; visually hidden so the Stitch landing reads as one experience. */}
+      <h1 className={styles.visuallyHidden}>New Demonstration Session</h1>
       <RoutineLandingWorkspace />
     </main>
   );

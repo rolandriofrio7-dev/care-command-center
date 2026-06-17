@@ -222,12 +222,17 @@ describe("RoutineSessionWorkspace", () => {
     });
   });
 
-  it("displays_session_id_first_eight_characters_only", async () => {
+  it("displays_short_session_id_with_full_id_in_technical_disclosure", async () => {
     render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
     await waitFor(() => {
+      // Short ID is the primary, always-visible identifier in the record strip.
       expect(screen.getByText("abcdef01")).toBeInTheDocument();
     });
-    expect(screen.queryByText(SESSION_ID)).toBeNull();
+    // Full session ID remains accessible via the Technical details disclosure
+    // (not relying on a title attribute), per the reconciliation requirement.
+    const fullId = screen.getByText(SESSION_ID);
+    expect(fullId).toBeInTheDocument();
+    expect(fullId.closest("details")).not.toBeNull();
   });
 
   it("displays_session_state", async () => {
@@ -645,5 +650,50 @@ describe("RoutineSessionWorkspace", () => {
         screen.getByRole("heading", { name: /record caregiver observation/i })
       ).toBeInTheDocument();
     });
+  });
+
+  it("displays_human_facing_state_label", async () => {
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(screen.getByText("Ready for consistency check")).toBeInTheDocument();
+    });
+  });
+
+  it("renders_technical_details_disclosure_with_raw_values", async () => {
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(screen.getByText("Technical details")).toBeInTheDocument();
+    });
+    // Raw backend values live inside the disclosure rather than as primary copy.
+    expect(screen.getByText("check_initiated").closest("details")).not.toBeNull();
+    expect(screen.getByText("consistent_pattern").closest("details")).not.toBeNull();
+  });
+
+  it("does_not_duplicate_consistency_action", async () => {
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /run consistency check/i })
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getAllByRole("button", { name: /run consistency check/i })
+    ).toHaveLength(1);
+  });
+
+  it("does_not_duplicate_close_action_when_observation_recorded", async () => {
+    vi.spyOn(routineClient, "fetchRoutineSession").mockResolvedValue({
+      status: "session_found",
+      session: SESSION_OBSERVATION_RECORDED,
+    });
+    render(<RoutineSessionWorkspace sessionId={SESSION_ID} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /close session record/i })
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getAllByRole("button", { name: /close session record/i })
+    ).toHaveLength(1);
   });
 });

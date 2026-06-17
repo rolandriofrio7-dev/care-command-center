@@ -99,7 +99,9 @@ test.describe("routine-session", () => {
     await expect(
       page.getByRole("heading", { name: /^session$/i })
     ).toBeVisible();
-    await expect(page.getByText("check_initiated", { exact: true })).toBeVisible();
+    // Friendly state label is the primary visible copy; the raw state value now
+    // lives in the Technical details disclosure.
+    await expect(page.getByText("Ready for consistency check")).toBeVisible();
   });
 
   test("session_found_displays_signal_event_section", async ({
@@ -114,7 +116,8 @@ test.describe("routine-session", () => {
     await expect(
       page.getByRole("heading", { name: /signal event/i })
     ).toBeVisible();
-    await expect(page.getByText("consistent_pattern")).toBeVisible();
+    // Human-facing event title is primary; raw event label lives in the disclosure.
+    await expect(page.getByText("Stable demonstration pattern")).toBeVisible();
   });
 
   test("session_found_displays_audit_history_section", async ({
@@ -232,8 +235,10 @@ test.describe("routine-session", () => {
     await page.waitForFunction(() =>
       document.body.textContent?.includes("check_initiated")
     );
-    await expect(page.getByText(shortId)).toBeVisible();
-    expect(await page.getByText(sessionId).count()).toBe(0);
+    await expect(page.getByText(shortId, { exact: true })).toBeVisible();
+    // Full session ID is reachable via the Technical details disclosure (not always-visible).
+    await page.getByText("Technical details").click();
+    await expect(page.getByText(sessionId, { exact: true })).toBeVisible();
   });
 
   test("session_not_found_shows_appropriate_message", async ({ page }) => {
@@ -274,7 +279,7 @@ test.describe("routine-session", () => {
     await expect(
       page.getByRole("heading", { name: "Session Review", level: 1 })
     ).toBeVisible();
-    await expect(page.getByText("check_initiated", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ready for consistency check")).toBeVisible();
     const widths = await page.evaluate(() => ({
       docScroll: document.documentElement.scrollWidth,
       docClient: document.documentElement.clientWidth,
@@ -314,7 +319,7 @@ test.describe("routine-session", () => {
     await page.waitForFunction(() =>
       document.body.textContent?.includes("check_initiated")
     );
-    await expect(page.getByText("check_initiated", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ready for consistency check")).toBeVisible();
   });
 
   test("axe_scan_reports_no_automatically_detectable_violations", async ({
@@ -328,5 +333,47 @@ test.describe("routine-session", () => {
     );
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toHaveLength(0);
+  });
+
+  test("focused_session_has_no_bottom_product_nav", async ({ page, request }) => {
+    const sessionId = await createSession(request);
+    await page.goto(`/routine/${sessionId}`);
+    await page.waitForFunction(() =>
+      document.body.textContent?.includes("check_initiated")
+    );
+    expect(await page.locator('nav[aria-label="Product"]').count()).toBe(0);
+  });
+
+  test("session_app_bar_menu_is_keyboard_accessible", async ({ page, request }) => {
+    const sessionId = await createSession(request);
+    await page.goto(`/routine/${sessionId}`);
+    await page.waitForFunction(() =>
+      document.body.textContent?.includes("check_initiated")
+    );
+    const menuButton = page.getByRole("button", { name: /navigation menu/i });
+    await expect(menuButton).toBeVisible();
+    await menuButton.click();
+    const menu = page.getByRole("menu", { name: /io surfaces/i });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Story" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Case Study" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(menuButton).toBeFocused();
+  });
+
+  test("signal_event_technical_details_disclosure_reveals_raw_values", async ({
+    page,
+    request,
+  }) => {
+    const sessionId = await createSession(request);
+    await page.goto(`/routine/${sessionId}`);
+    await page.waitForFunction(() =>
+      document.body.textContent?.includes("check_initiated")
+    );
+    const summary = page.getByText("Technical details");
+    await expect(summary).toBeVisible();
+    await summary.click();
+    await expect(page.getByText("consistent_pattern")).toBeVisible();
   });
 });

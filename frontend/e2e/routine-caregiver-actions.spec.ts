@@ -97,7 +97,7 @@ test.describe("routine-caregiver-actions", () => {
     await page.waitForFunction(() =>
       document.body.textContent?.includes("check_initiated")
     );
-    await expect(page.getByText("check_initiated", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ready for consistency check")).toBeVisible();
   });
 
   test("check_initiated_shows_run_consistency_check_button", async ({
@@ -150,7 +150,7 @@ test.describe("routine-caregiver-actions", () => {
       document.body.textContent?.includes("consistency_assessed")
     );
     await expect(
-      page.getByText("consistency_assessed", { exact: true })
+      page.getByText("Ready for caregiver observation")
     ).toBeVisible();
   });
 
@@ -228,7 +228,7 @@ test.describe("routine-caregiver-actions", () => {
     await expect(
       page
         .locator('[aria-labelledby="session-identity-heading"]')
-        .getByText("observation_recorded", { exact: true })
+        .getByText("Ready for review and closure")
     ).toBeVisible();
   });
 
@@ -284,7 +284,11 @@ test.describe("routine-caregiver-actions", () => {
     await page.waitForFunction(() =>
       document.body.textContent?.includes("resolved")
     );
-    await expect(page.getByText("resolved", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator('[aria-labelledby="session-identity-heading"]')
+        .getByText("Session record closed", { exact: true })
+    ).toBeVisible();
   });
 
   test("resolved_state_does_not_show_close_session_button", async ({
@@ -332,6 +336,78 @@ test.describe("routine-caregiver-actions", () => {
     await page.waitForFunction(() =>
       document.body.textContent?.includes("consistency_assessed")
     );
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toHaveLength(0);
+  });
+
+  test("home_shows_bottom_product_nav", async ({ page }) => {
+    await page.goto("/routine");
+    const nav = page.locator('nav[aria-label="Product"]');
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Story" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Prototype" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Case Study" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+  });
+
+  test("home_prototype_anchor_exists_and_is_linked", async ({ page }) => {
+    await page.goto("/routine");
+    await expect(page.locator("#prototype-start")).toHaveCount(1);
+    await expect(
+      page.locator('nav[aria-label="Product"]').getByRole("link", { name: "Prototype" })
+    ).toHaveAttribute("href", /#prototype-start$/);
+  });
+
+  test("story_route_renders_with_story_active", async ({ page }) => {
+    await page.goto("/routine/story");
+    await expect(
+      page.getByRole("heading", { name: "The Story of IO", level: 1 })
+    ).toBeVisible();
+    await expect(
+      page.locator('nav[aria-label="Product"]').getByRole("link", { name: "Story" })
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  test("case_study_route_renders", async ({ page }) => {
+    await page.goto("/routine/case-study");
+    await expect(
+      page.getByRole("heading", { name: "Technical and Human Truth", level: 1 })
+    ).toBeVisible();
+    await expect(page.getByText("Human Authority")).toBeVisible();
+  });
+
+  test("bottom_nav_navigates_between_real_surfaces", async ({ page }) => {
+    await page.goto("/routine");
+    await page
+      .locator('nav[aria-label="Product"]')
+      .getByRole("link", { name: "Story" })
+      .click();
+    await page.waitForURL(/\/routine\/story$/);
+    await expect(
+      page.getByRole("heading", { name: "The Story of IO" })
+    ).toBeVisible();
+    await page
+      .locator('nav[aria-label="Product"]')
+      .getByRole("link", { name: "Home" })
+      .click();
+    await page.waitForURL(/\/routine$/);
+    await expect(
+      page.getByRole("heading", { name: "New Demonstration Session", level: 1 })
+    ).toBeVisible();
+  });
+
+  test("story_route_axe_no_violations", async ({ page }) => {
+    await page.goto("/routine/story");
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toHaveLength(0);
+  });
+
+  test("case_study_route_axe_no_violations", async ({ page }) => {
+    await page.goto("/routine/case-study");
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toHaveLength(0);
   });

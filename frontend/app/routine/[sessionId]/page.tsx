@@ -1,4 +1,5 @@
 import RoutineSessionWorkspace from "../../../components/RoutineSessionWorkspace";
+import { IOSessionAppBar } from "../../../components/IOProductNav";
 import styles from "./page.module.css";
 
 export default async function RoutineSessionPage({
@@ -9,10 +10,17 @@ export default async function RoutineSessionPage({
   const { sessionId } = await params;
   return (
     <main className={styles.main}>
-      <h1 className={styles.heading}>Session Review</h1>
+      {/* Accessible page heading retained for assistive technology and the existing
+          test contract; visually hidden so the Stitch composition reads as one experience. */}
+      <h1 className={styles.visuallyHidden}>Session Review</h1>
+
+      <IOSessionAppBar />
+
       <p className={styles.safetyLine}>
-        This synthetic demonstration supports review and does not replace caregiver or clinical judgment.
+        This synthetic demonstration supports review and does not replace caregiver or clinical
+        judgment.
       </p>
+
       <RoutineSessionWorkspace sessionId={sessionId} />
     </main>
   );

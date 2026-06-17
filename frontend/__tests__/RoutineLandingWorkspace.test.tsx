@@ -56,6 +56,21 @@ describe("RoutineLandingWorkspace", () => {
     expect(screen.getByText(/demonstration-only/i)).toBeInTheDocument();
   });
 
+  it("renders_product_navigation_with_home_active", () => {
+    render(<RoutineLandingWorkspace />);
+    const nav = screen.getByRole("navigation", { name: /product/i });
+    expect(nav).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+  });
+
+  it("exposes_prototype_start_anchor", () => {
+    const { container } = render(<RoutineLandingWorkspace />);
+    expect(container.querySelector("#prototype-start")).not.toBeNull();
+  });
+
   it("start_button_shows_starting_copy_when_pending", async () => {
     vi.spyOn(mutationClient, "createRoutineSession").mockReturnValue(
       new Promise(() => {})

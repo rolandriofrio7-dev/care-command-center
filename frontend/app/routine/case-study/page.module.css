@@ -1,0 +1,173 @@
+/* Case Study route — Warm Precision, truthful evidence & ethics. */
+
+.page {
+  min-height: 100vh;
+}
+
+.main {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 28px 24px calc(96px + env(safe-area-inset-bottom));
+  color: #1b1c19;
+}
+
+.hero {
+  margin-bottom: 40px;
+}
+
+.heroLabel {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #a73918;
+}
+
+.heroHeading {
+  margin: 0 0 14px;
+  font-size: clamp(2rem, 8vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: #1b1c19;
+}
+
+.heroBody {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #444748;
+}
+
+.section {
+  margin-bottom: 36px;
+}
+
+.sectionLabel {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a73918;
+}
+
+.sectionHeading {
+  margin: 0 0 18px;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #1b1c19;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.card {
+  padding: 20px;
+  background-color: #ffffff;
+  border: 1px solid rgba(116, 120, 120, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(27, 28, 25, 0.04);
+}
+
+.boundaryCard {
+  padding: 20px;
+  background-color: #211b16;
+  border-radius: 16px;
+}
+
+.boundaryCard .cardHeading {
+  color: #fbf9f4;
+}
+
+.boundaryCard .cardBody {
+  color: rgba(251, 249, 244, 0.82);
+}
+
+.cardHeading {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #1b1c19;
+}
+
+.cardBody {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #444748;
+}
+
+.verificationList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.verificationItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background-color: #f5f3ee;
+  border-radius: 12px;
+}
+
+.verificationName {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1b1c19;
+}
+
+.verificationBody {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #444748;
+}
+
+.provenanceList,
+.limitationList {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.limitationList {
+  margin-top: 0;
+}
+
+.provenanceItem,
+.limitationItem {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.9rem;
+  color: #444748;
+}
+
+.provenanceItem::before,
+.limitationItem::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #a73918;
+}
+
+@media (min-width: 768px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

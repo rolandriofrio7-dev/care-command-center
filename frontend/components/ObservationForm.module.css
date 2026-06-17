@@ -1,118 +1,141 @@
+/* Observation Form — Warm Precision restyle (Slice 2).
+   Structure and behavior unchanged; visual translation only. */
+
 .section {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-4) var(--space-6);
+  background-color: #ffffff;
+  border: 1px solid rgba(116, 120, 120, 0.16);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(27, 28, 25, 0.05);
 }
 
 .heading {
-  font-size: 1rem;
+  font-size: 1.4rem;
   font-weight: 600;
-  margin: 0 0 var(--space-4);
-  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+  margin: 0 0 18px;
+  color: #1b1c19;
 }
 
 .formGroup {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  gap: 8px;
+  margin-bottom: 18px;
 }
 
 .label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a73918;
 }
 
 .helperText {
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #444748;
   margin: 0;
 }
 
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  min-height: 120px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  min-height: 132px;
+  padding: 14px 16px;
+  border: 1px solid rgba(116, 120, 120, 0.35);
+  border-radius: 8px;
   font-family: var(--font-family-base);
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
-  background-color: var(--color-surface);
+  font-size: 0.95rem;
+  color: #1b1c19;
+  background-color: #f5f3ee;
   resize: vertical;
   line-height: 1.6;
+  transition: border-color var(--transition-base), background-color var(--transition-base);
 }
 
 .textarea:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
+  outline: 2px solid #a73918;
   outline-offset: 2px;
+  background-color: #ffffff;
 }
 
 .textarea[aria-invalid="true"] {
-  border-color: #dc3545;
+  border-color: #ba1a1a;
 }
 
 .charCount {
   font-size: 0.8125rem;
-  color: var(--color-text-secondary);
+  color: #444748;
   margin: 0;
   text-align: right;
 }
 
 .errorMessage {
   font-size: 0.875rem;
-  color: #dc3545;
-  margin: 0 0 var(--space-3);
+  color: #ba1a1a;
+  margin: 0 0 14px;
 }
 
 .statusMessage {
   font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  margin: 0 0 var(--space-3);
+  color: #444748;
+  margin: 0 0 14px;
   font-style: italic;
 }
 
 .submitButton {
-  display: inline-block;
-  padding: var(--space-2) var(--space-4);
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 24px;
+  background-color: #a73918;
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
   font-family: var(--font-family-base);
-  font-size: 0.875rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
   cursor: pointer;
-  transition: background-color var(--transition-base);
-  min-height: 44px;
+  transition: background-color var(--transition-base), transform var(--transition-base);
 }
 
 .submitButton:hover:not(:disabled) {
-  background-color: var(--color-bg);
+  background-color: #8f2f12;
+}
+
+.submitButton:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .submitButton:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+  outline: 3px solid #a73918;
+  outline-offset: 3px;
 }
 
 .submitButton:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 @media (max-width: 360px) {
   .section {
-    padding: var(--space-3);
+    padding: 20px;
   }
 
   .charCount {
     text-align: left;
   }
+}
 
-  .submitButton {
-    width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .submitButton,
+  .textarea {
+    transition: none;
+  }
+
+  .submitButton:active:not(:disabled) {
+    transform: none;
   }
 }

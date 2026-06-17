@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import type {
   RoutineSessionViewState,
   RoutineScenarioSession,
   RoutineCarePlanFetchResult,
   RoutineSummaryFetchResult,
+  RoutineReading,
   AuditEntry,
 } from "../lib/types/routine";
 import {
@@ -41,6 +43,71 @@ type MutationActionState =
   | { status: "network_uncertainty" }
   | { status: "not_found" };
 
+// ---- Presentation-only mappings. Raw backend values are never changed and
+// remain available in the Technical details disclosure. Unknown values fall
+// back to a humanized form so the UI is never blank. ----
+
+function humanize(raw: string): string {
+  const spaced = raw.replace(/_/g, " ").trim();
+  return spaced.length === 0 ? raw : spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function workflowLabel(state: string): string {
+  switch (state) {
+    case "check_initiated":
+      return "Ready for consistency check";
+    case "consistency_assessed":
+      return "Ready for caregiver observation";
+    case "observation_recorded":
+      return "Ready for review and closure";
+    case "resolved":
+      return "Session record closed";
+    default:
+      return humanize(state);
+  }
+}
+
+function eventTitle(label: string): string {
+  switch (label) {
+    case "consistent_pattern":
+      return "Stable demonstration pattern";
+    case "routine_snapshot":
+      return "Routine signal snapshot";
+    default:
+      return humanize(label);
+  }
+}
+
+function dataModeLabel(mode: string): string {
+  return mode === "synthetic_only" ? "Synthetic only" : humanize(mode);
+}
+
+function auditActionLabel(eventType: string): string {
+  switch (eventType) {
+    case "routine_session_created":
+      return "Session created";
+    case "signal_consistency_assessed":
+      return "Consistency check completed";
+    case "observation_recorded":
+      return "Observation recorded";
+    case "routine_session_resolved":
+      return "Session record closed";
+    default:
+      return humanize(eventType);
+  }
+}
+
+function readingSummary(readings: RoutineReading[]): string {
+  const count = readings.length;
+  if (count === 0) return "No demonstration readings recorded.";
+  const noun = count === 1 ? "reading" : "readings";
+  const allSame = readings.every((r) => r.label === readings[0].label);
+  if (allSame) {
+    return `${count} demonstration ${noun} labeled ${readings[0].label}.`;
+  }
+  return `${count} demonstration ${noun}.`;
+}
+
 function formatTimestamp(iso: string): string {
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -67,7 +134,8 @@ function actorLabel(actor: string): string {
 
 function AuditHistorySection({ entries }: { entries: AuditEntry[] }) {
   return (
-    <section aria-labelledby="audit-heading" className={styles.section}>
+    <section aria-labelledby="audit-heading" className={styles.card}>
+      <p className={styles.eyebrow}>Audit History &amp; Provenance</p>
       <h2 id="audit-heading" className={styles.sectionHeading}>
         Audit History
       </h2>
@@ -77,44 +145,204 @@ function AuditHistorySection({ entries }: { entries: AuditEntry[] }) {
         <ol className={styles.auditList}>
           {entries.map((entry) => (
             <li key={entry.entry_id} className={styles.auditEntry}>
-              <div className={styles.auditEventType}>{entry.event_type}</div>
-              <dl className={styles.fieldList}>
-                <div className={styles.fieldRow}>
-                  <dt className={styles.fieldLabel}>Actor</dt>
-                  <dd
-                    className={`${styles.fieldValue} ${
+              <span
+                className={`${styles.auditNode} ${
+                  entry.actor === "system"
+                    ? styles.auditNodeSystem
+                    : styles.auditNodeCaregiver
+                }`}
+                aria-hidden="true"
+              />
+              <div className={styles.auditBody}>
+                <div className={styles.auditTopRow}>
+                  <span
+                    className={`${styles.auditActor} ${
                       entry.actor === "system"
                         ? styles.actorSystem
                         : styles.actorCaregiver
                     }`}
                   >
                     {actorLabel(entry.actor)}
-                  </dd>
-                </div>
-                <div className={styles.fieldRow}>
-                  <dt className={styles.fieldLabel}>Source</dt>
-                  <dd className={styles.fieldValue}>
-                    {entry.source_description}
-                  </dd>
-                </div>
-                <div className={styles.fieldRow}>
-                  <dt className={styles.fieldLabel}>Transition</dt>
-                  <dd className={styles.fieldValue}>
-                    {entry.from_state === null ? "Session start" : entry.from_state}{" "}
-                    → {entry.to_state ?? "—"}
-                  </dd>
-                </div>
-                <div className={styles.fieldRow}>
-                  <dt className={styles.fieldLabel}>Occurred</dt>
-                  <dd className={styles.fieldValue}>
+                  </span>
+                  <span className={styles.auditTime}>
                     <Timestamp iso={entry.occurred_at} />
-                  </dd>
+                  </span>
                 </div>
-              </dl>
+                <p className={styles.auditAction}>{auditActionLabel(entry.event_type)}</p>
+                <dl className={styles.fieldList}>
+                  <div className={styles.fieldRow}>
+                    <dt className={styles.fieldLabel}>Event ID</dt>
+                    <dd className={styles.fieldValue}>{entry.event_type}</dd>
+                  </div>
+                  <div className={styles.fieldRow}>
+                    <dt className={styles.fieldLabel}>Source</dt>
+                    <dd className={styles.fieldValue}>{entry.source_description}</dd>
+                  </div>
+                  <div className={styles.fieldRow}>
+                    <dt className={styles.fieldLabel}>Transition</dt>
+                    <dd className={styles.fieldValue}>
+                      {entry.from_state === null ? "Session start" : entry.from_state}{" "}
+                      → {entry.to_state ?? "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             </li>
           ))}
         </ol>
       )}
+    </section>
+  );
+}
+
+function SignalEventCard({
+  session,
+  consistencyActionState,
+  onRunConsistencyCheck,
+}: {
+  session: RoutineScenarioSession;
+  consistencyActionState: MutationActionState;
+  onRunConsistencyCheck: () => void;
+}) {
+  const ev = session.current_event;
+  const isConsistencyPending = consistencyActionState.status === "pending";
+  const assessed = session.consistency_assessment;
+
+  return (
+    <section aria-labelledby="signal-event-heading" className={styles.eventCard}>
+      <div className={styles.cardHeader}>
+        <h2 id="signal-event-heading" className={styles.eyebrow}>
+          Signal Event
+        </h2>
+        <span className={styles.cardHeaderMeta}>
+          <Timestamp iso={ev.generated_at} />
+        </span>
+      </div>
+
+      <p className={styles.eventTitle}>{eventTitle(ev.event_label)}</p>
+      <p className={styles.eventNote}>{ev.context_note}</p>
+      <p className={styles.readingSummary}>{readingSummary(ev.readings)}</p>
+
+      <details className={styles.technical}>
+        <summary className={styles.technicalSummary}>Technical details</summary>
+        <dl className={styles.fieldList}>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Event label</dt>
+            <dd className={styles.fieldValue}>{ev.event_label}</dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Event type</dt>
+            <dd className={styles.fieldValue}>{ev.event_type}</dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Sensor ID</dt>
+            <dd className={styles.fieldValue}>{ev.sensor_id}</dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Data mode</dt>
+            <dd className={styles.fieldValue}>{ev.data_mode}</dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Scenario</dt>
+            <dd className={styles.fieldValue}>{session.scenario_type}</dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Workflow state</dt>
+            <dd className={styles.fieldValue}>{session.state}</dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Created</dt>
+            <dd className={styles.fieldValue}>
+              <Timestamp iso={session.created_at} />
+            </dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Updated</dt>
+            <dd className={styles.fieldValue}>
+              <Timestamp iso={session.updated_at} />
+            </dd>
+          </div>
+          <div className={styles.fieldRow}>
+            <dt className={styles.fieldLabel}>Full session ID</dt>
+            <dd className={styles.fieldValue}>{session.session_id}</dd>
+          </div>
+        </dl>
+        {ev.readings.length > 0 && (
+          <div className={styles.subsection}>
+            <h3 className={styles.subheading}>Readings</h3>
+            <ol className={styles.readingList}>
+              {ev.readings.map((reading, i) => (
+                <li key={i} className={styles.readingItem}>
+                  <span className={styles.readingLabel}>{reading.label}</span>
+                  <span className={styles.readingDesc}>{reading.description}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </details>
+
+      <div className={styles.consistencyRegion}>
+        {assessed !== null ? (
+          <>
+            <p className={styles.eyebrow}>Deterministic Check</p>
+            <h3 id="consistency-heading" className={styles.consistencyHeading}>
+              Consistency Check
+            </h3>
+            <dl className={styles.fieldList}>
+              <div className={styles.fieldRow}>
+                <dt className={styles.fieldLabel}>Consistency</dt>
+                <dd className={styles.fieldValue}>{assessed.consistency}</dd>
+              </div>
+              <div className={styles.fieldRow}>
+                <dt className={styles.fieldLabel}>Reason</dt>
+                <dd className={styles.fieldValue}>{assessed.reason}</dd>
+              </div>
+              <div className={styles.fieldRow}>
+                <dt className={styles.fieldLabel}>Observation prompt</dt>
+                <dd className={styles.fieldValue}>{assessed.observation_prompt}</dd>
+              </div>
+              <div className={styles.fieldRow}>
+                <dt className={styles.fieldLabel}>Data mode</dt>
+                <dd className={styles.fieldValue}>{dataModeLabel(assessed.data_mode)}</dd>
+              </div>
+            </dl>
+          </>
+        ) : session.state === "check_initiated" ? (
+          <>
+            <p className={styles.eyebrow}>Signal Consistency</p>
+            <h3 className={styles.consistencyHeading}>Not checked yet</h3>
+            <p className={styles.explanationText}>
+              Run the deterministic synthetic-only check to produce a reviewable consistency
+              result.
+            </p>
+            {consistencyActionState.status === "conflict" && (
+              <p role="status" className={styles.actionMessage}>
+                Session state changed since last load. Refreshing...
+              </p>
+            )}
+            {consistencyActionState.status === "network_uncertainty" && (
+              <p role="alert" className={styles.actionMessage}>
+                The check could not be confirmed. Refresh to see whether it completed before trying
+                again.
+              </p>
+            )}
+            {consistencyActionState.status === "not_found" && (
+              <p role="alert" className={styles.actionMessage}>
+                This demonstration session is no longer available.
+              </p>
+            )}
+            <button
+              type="button"
+              className={styles.primaryAction}
+              disabled={isConsistencyPending}
+              onClick={onRunConsistencyCheck}
+            >
+              {isConsistencyPending ? "Running..." : "Run Consistency Check"}
+            </button>
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -141,215 +369,54 @@ function SessionContent({
   onObservationSuccess: () => Promise<void>;
 }) {
   const shortId = session.session_id.slice(0, 8);
-  const isConsistencyPending = consistencyActionState.status === "pending";
   const isClosePending = closeActionState.status === "pending";
+  const isResolved = session.state === "resolved";
 
   return (
     <>
-      <section aria-labelledby="session-identity-heading" className={styles.section}>
-        <h2 id="session-identity-heading" className={styles.sectionHeading}>
+      <section
+        aria-labelledby="session-identity-heading"
+        className={styles.identityStrip}
+      >
+        <h2 id="session-identity-heading" className={styles.visuallyHidden}>
           Session
         </h2>
-        <dl className={styles.fieldList}>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Session ID</dt>
-            <dd className={styles.fieldValue}>{shortId}</dd>
+        <div className={styles.identityMain}>
+          <div>
+            <p className={styles.stripEyebrow}>Session Record</p>
+            <p className={styles.stripId}>{shortId}</p>
           </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>State</dt>
-            <dd className={styles.fieldValue}>{session.state}</dd>
+          <div className={styles.stripStateBlock}>
+            <p className={styles.stripState}>{workflowLabel(session.state)}</p>
+            <p className={styles.stripMode}>Synthetic only</p>
           </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Scenario</dt>
-            <dd className={styles.fieldValue}>{session.scenario_type}</dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Data mode</dt>
-            <dd className={styles.fieldValue}>{session.data_mode}</dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Created</dt>
-            <dd className={styles.fieldValue}>
-              <Timestamp iso={session.created_at} />
-            </dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Updated</dt>
-            <dd className={styles.fieldValue}>
-              <Timestamp iso={session.updated_at} />
-            </dd>
-          </div>
-        </dl>
+        </div>
       </section>
 
-      <section aria-labelledby="signal-event-heading" className={styles.section}>
-        <h2 id="signal-event-heading" className={styles.sectionHeading}>
-          Signal Event
-        </h2>
-        <dl className={styles.fieldList}>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Event label</dt>
-            <dd className={styles.fieldValue}>
-              {session.current_event.event_label}
-            </dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Event type</dt>
-            <dd className={styles.fieldValue}>
-              {session.current_event.event_type}
-            </dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Context note</dt>
-            <dd className={styles.fieldValue}>
-              {session.current_event.context_note}
-            </dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Sensor ID</dt>
-            <dd className={styles.fieldValue}>
-              {session.current_event.sensor_id}
-            </dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Data mode</dt>
-            <dd className={styles.fieldValue}>
-              {session.current_event.data_mode}
-            </dd>
-          </div>
-          <div className={styles.fieldRow}>
-            <dt className={styles.fieldLabel}>Generated</dt>
-            <dd className={styles.fieldValue}>
-              <Timestamp iso={session.current_event.generated_at} />
-            </dd>
-          </div>
-        </dl>
-        {session.current_event.readings.length > 0 && (
-          <div className={styles.subsection}>
-            <h3 className={styles.subheading}>Readings</h3>
-            <ol className={styles.readingList}>
-              {session.current_event.readings.map((reading, i) => (
-                <li key={i} className={styles.readingItem}>
-                  <span className={styles.readingLabel}>{reading.label}</span>
-                  <span className={styles.readingDesc}>{reading.description}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </section>
-
-      {session.state === "check_initiated" && (
-        <section
-          aria-labelledby="consistency-check-action-heading"
-          className={styles.section}
-        >
-          <h2
-            id="consistency-check-action-heading"
-            className={styles.sectionHeading}
-          >
-            Run Consistency Check
-          </h2>
-          {consistencyActionState.status === "conflict" && (
-            <p role="status" className={styles.actionMessage}>
-              Session state changed since last load. Refreshing...
-            </p>
-          )}
-          {consistencyActionState.status === "network_uncertainty" && (
-            <p role="alert" className={styles.actionMessage}>
-              The check could not be confirmed. Refresh to see whether it
-              completed before trying again.
-            </p>
-          )}
-          {consistencyActionState.status === "not_found" && (
-            <p role="alert" className={styles.actionMessage}>
-              This demonstration session is no longer available.
-            </p>
-          )}
-          <button
-            type="button"
-            className={styles.actionButton}
-            disabled={isConsistencyPending}
-            onClick={onRunConsistencyCheck}
-          >
-            {isConsistencyPending ? "Running..." : "Run Consistency Check"}
-          </button>
-        </section>
-      )}
-
-      {session.consistency_assessment !== null && (
-        <section aria-labelledby="consistency-heading" className={styles.section}>
-          <h2 id="consistency-heading" className={styles.sectionHeading}>
-            Consistency Check
-          </h2>
-          <dl className={styles.fieldList}>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Consistency</dt>
-              <dd className={styles.fieldValue}>
-                {session.consistency_assessment.consistency}
-              </dd>
-            </div>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Reason</dt>
-              <dd className={styles.fieldValue}>
-                {session.consistency_assessment.reason}
-              </dd>
-            </div>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Observation prompt</dt>
-              <dd className={styles.fieldValue}>
-                {session.consistency_assessment.observation_prompt}
-              </dd>
-            </div>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Data mode</dt>
-              <dd className={styles.fieldValue}>
-                {session.consistency_assessment.data_mode}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      )}
-
-      {session.state === "consistency_assessed" &&
-        session.consistency_assessment !== null && (
-          <ObservationForm
-            apiBaseUrl={apiBaseUrl}
-            sessionId={session.session_id}
-            observationPrompt={
-              session.consistency_assessment.observation_prompt
-            }
-            onSuccess={onObservationSuccess}
-          />
-        )}
+      <SignalEventCard
+        session={session}
+        consistencyActionState={consistencyActionState}
+        onRunConsistencyCheck={onRunConsistencyCheck}
+      />
 
       {carePlan.status === "care_plan_available" && (
-        <section aria-labelledby="careplan-heading" className={styles.section}>
+        <section aria-labelledby="careplan-heading" className={styles.contextSection}>
+          <p className={styles.eyebrow}>Synthetic Context</p>
           <h2 id="careplan-heading" className={styles.sectionHeading}>
             Care Plan Reference
           </h2>
           <p className={styles.sourceLabel}>
             {carePlan.data.care_plan_excerpt.source_label}
           </p>
+          <blockquote className={styles.contextQuote}>
+            {carePlan.data.care_plan_excerpt.content}
+          </blockquote>
+          <div className={styles.tagRow}>
+            <span className={styles.tag}>{carePlan.data.care_plan_excerpt.title}</span>
+            <span className={styles.tag}>{carePlan.data.care_plan_excerpt.excerpt_id}</span>
+            <span className={styles.tag}>{carePlan.data.care_plan_excerpt.version}</span>
+          </div>
           <dl className={styles.fieldList}>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Title</dt>
-              <dd className={styles.fieldValue}>
-                {carePlan.data.care_plan_excerpt.title}
-              </dd>
-            </div>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Excerpt ID</dt>
-              <dd className={styles.fieldValue}>
-                {carePlan.data.care_plan_excerpt.excerpt_id}
-              </dd>
-            </div>
-            <div className={styles.fieldRow}>
-              <dt className={styles.fieldLabel}>Version</dt>
-              <dd className={styles.fieldValue}>
-                {carePlan.data.care_plan_excerpt.version}
-              </dd>
-            </div>
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Relevant to</dt>
               <dd className={styles.fieldValue}>
@@ -359,21 +426,16 @@ function SessionContent({
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Data mode</dt>
               <dd className={styles.fieldValue}>
-                {carePlan.data.care_plan_excerpt.data_mode}
+                {dataModeLabel(carePlan.data.care_plan_excerpt.data_mode)}
               </dd>
             </div>
           </dl>
-          <div className={styles.subsection}>
-            <h3 className={styles.subheading}>Content</h3>
-            <p className={styles.careplanText}>
-              {carePlan.data.care_plan_excerpt.content}
-            </p>
-          </div>
         </section>
       )}
       {carePlan.status === "care_plan_unavailable" &&
         CARE_PLAN_STATES.has(session.state) && (
-          <section aria-labelledby="careplan-heading" className={styles.section}>
+          <section aria-labelledby="careplan-heading" className={styles.contextSection}>
+            <p className={styles.eyebrow}>Synthetic Context</p>
             <h2 id="careplan-heading" className={styles.sectionHeading}>
               Care Plan Reference
             </h2>
@@ -383,11 +445,27 @@ function SessionContent({
           </section>
         )}
 
+      {session.state === "consistency_assessed" &&
+        session.consistency_assessment !== null && (
+          <div className={styles.observationWrap}>
+            <ObservationForm
+              apiBaseUrl={apiBaseUrl}
+              sessionId={session.session_id}
+              observationPrompt={session.consistency_assessment.observation_prompt}
+              onSuccess={onObservationSuccess}
+            />
+          </div>
+        )}
+
       {session.observation !== null && (
-        <section aria-labelledby="observation-heading" className={styles.section}>
+        <section aria-labelledby="observation-heading" className={styles.card}>
+          <p className={styles.eyebrow}>Human Observation</p>
           <h2 id="observation-heading" className={styles.sectionHeading}>
             Caregiver Note
           </h2>
+          <blockquote className={styles.observationText}>
+            {session.observation.observation_text}
+          </blockquote>
           <dl className={styles.fieldList}>
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Attribution</dt>
@@ -395,7 +473,9 @@ function SessionContent({
             </div>
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Data mode</dt>
-              <dd className={styles.fieldValue}>{session.observation.data_mode}</dd>
+              <dd className={styles.fieldValue}>
+                {dataModeLabel(session.observation.data_mode)}
+              </dd>
             </div>
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Recorded</dt>
@@ -404,21 +484,16 @@ function SessionContent({
               </dd>
             </div>
           </dl>
-          <blockquote className={styles.observationText}>
-            {session.observation.observation_text}
-          </blockquote>
         </section>
       )}
 
       {session.state === "observation_recorded" && (
         <section
           aria-labelledby="close-session-action-heading"
-          className={styles.section}
+          className={styles.card}
         >
-          <h2
-            id="close-session-action-heading"
-            className={styles.sectionHeading}
-          >
+          <p className={styles.eyebrow}>Review &amp; Close</p>
+          <h2 id="close-session-action-heading" className={styles.sectionHeading}>
             Close Session Record
           </h2>
           {closeActionState.status === "conflict" && (
@@ -428,8 +503,8 @@ function SessionContent({
           )}
           {closeActionState.status === "network_uncertainty" && (
             <p role="alert" className={styles.actionMessage}>
-              The action could not be confirmed. Refresh to check whether it
-              completed before trying again.
+              The action could not be confirmed. Refresh to check whether it completed before trying
+              again.
             </p>
           )}
           {closeActionState.status === "not_found" && (
@@ -439,7 +514,7 @@ function SessionContent({
           )}
           <button
             type="button"
-            className={styles.actionButton}
+            className={styles.primaryAction}
             disabled={isClosePending}
             onClick={onCloseSession}
           >
@@ -449,7 +524,8 @@ function SessionContent({
       )}
 
       {summary.status === "summary_available" && (
-        <section aria-labelledby="summary-heading" className={styles.section}>
+        <section aria-labelledby="summary-heading" className={styles.contextSection}>
+          <p className={styles.eyebrow}>Record Summary</p>
           <h2 id="summary-heading" className={styles.sectionHeading}>
             Session Summary
           </h2>
@@ -487,14 +563,12 @@ function SessionContent({
             </div>
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Record note</dt>
-              <dd className={styles.fieldValue}>
-                {summary.data.summary.record_note}
-              </dd>
+              <dd className={styles.fieldValue}>{summary.data.summary.record_note}</dd>
             </div>
             <div className={styles.fieldRow}>
               <dt className={styles.fieldLabel}>Data mode</dt>
               <dd className={styles.fieldValue}>
-                {summary.data.summary.data_mode}
+                {dataModeLabel(summary.data.summary.data_mode)}
               </dd>
             </div>
           </dl>
@@ -514,7 +588,8 @@ function SessionContent({
       )}
       {summary.status === "summary_unavailable" &&
         SUMMARY_STATES.has(session.state) && (
-          <section aria-labelledby="summary-heading" className={styles.section}>
+          <section aria-labelledby="summary-heading" className={styles.contextSection}>
+            <p className={styles.eyebrow}>Record Summary</p>
             <h2 id="summary-heading" className={styles.sectionHeading}>
               Session Summary
             </h2>
@@ -525,6 +600,17 @@ function SessionContent({
         )}
 
       <AuditHistorySection entries={session.audit_history} />
+
+      {isResolved && (
+        <nav aria-label="Continue" className={styles.continueRow}>
+          <Link href="/routine" className={styles.continueLink}>
+            Home
+          </Link>
+          <Link href="/routine/case-study" className={styles.continueLink}>
+            Case Study
+          </Link>
+        </nav>
+      )}
     </>
   );
 }
@@ -686,14 +772,13 @@ export default function RoutineSessionWorkspace({
         )}
         {viewState.status === "backend_unavailable" && (
           <p className={styles.statusMessage}>
-            Demonstration backend is not reachable. Check that the server is
-            running.
+            Demonstration backend is not reachable. Check that the server is running.
           </p>
         )}
         {viewState.status === "session_not_found" && (
           <p className={styles.statusMessage}>
-            This synthetic demonstration session is no longer available. The
-            local server may have restarted.
+            This synthetic demonstration session is no longer available. The local server may have
+            restarted.
           </p>
         )}
         {viewState.status === "malformed_response" && (
@@ -703,8 +788,8 @@ export default function RoutineSessionWorkspace({
         )}
         {viewState.status === "configuration_error" && (
           <p className={styles.statusMessage}>
-            Configuration error: NEXT_PUBLIC_API_BASE_URL is missing or invalid.
-            Restart the frontend with a valid value to resolve this.
+            Configuration error: NEXT_PUBLIC_API_BASE_URL is missing or invalid. Restart the frontend
+            with a valid value to resolve this.
           </p>
         )}
       </div>
