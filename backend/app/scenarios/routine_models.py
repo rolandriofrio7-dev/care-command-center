@@ -22,6 +22,8 @@ __all__ = [
     "RoutineConsistencyLabel",
     "RoutineConsistencyAssessment",
     "RoutineConsistencyAssessmentError",
+    "RoutineDimensionStatus",
+    "RoutineDimension",
     "RoutineSessionState",
     "RoutineScenarioSession",
     "RoutineSummary",
@@ -72,6 +74,20 @@ class RoutineConsistencyAssessment(BaseModel):
 
 class RoutineConsistencyAssessmentError(Exception):
     pass
+
+
+class RoutineDimensionStatus(str, enum.Enum):
+    verified = "verified"
+    unverified = "unverified"
+
+
+class RoutineDimension(BaseModel):
+    name: str
+    expected_time: str
+    threshold_minutes: int
+    current_time: str
+    status: RoutineDimensionStatus
+    data_mode: str
 
 
 class RoutineSessionState(str, enum.Enum):

@@ -3,12 +3,15 @@ import pytest
 from app.scenarios.routine_models import (
     RoutineConsistencyAssessmentError,
     RoutineConsistencyLabel,
+    RoutineDimension,
+    RoutineDimensionStatus,
     RoutineEventType,
     RoutineReadingLabel,
     RoutineSnapshotEvent,
     RoutineReading,
 )
 from app.scenarios.routine_rules import (
+    assess_dimension_drift,
     assess_routine_consistency,
     generate_routine_snapshot_event,
 )
@@ -155,3 +158,53 @@ def test_consistency_assessment_raises_on_wrong_data_mode():
     )
     with pytest.raises(RoutineConsistencyAssessmentError):
         assess_routine_consistency(event)
+
+
+def _make_feeding_dimension(current_time: str) -> RoutineDimension:
+    return RoutineDimension(
+        name="Feeding",
+        expected_time="12:00",
+        threshold_minutes=30,
+        current_time=current_time,
+        status=RoutineDimensionStatus.verified,
+        data_mode="synthetic_only",
+    )
+
+
+def test_dimension_drift_within_threshold_is_verified():
+    result = assess_dimension_drift(_make_feeding_dimension("12:15"))
+    assert result.status == RoutineDimensionStatus.verified
+
+
+def test_dimension_drift_beyond_threshold_is_unverified():
+    result = assess_dimension_drift(_make_feeding_dimension("12:31"))
+    assert result.status == RoutineDimensionStatus.unverified
+
+
+def test_dimension_drift_exact_boundary_is_verified():
+    result = assess_dimension_drift(_make_feeding_dimension("12:30"))
+    assert result.status == RoutineDimensionStatus.verified
+
+
+def test_dimension_drift_output_contains_no_prohibited_language():
+    result = assess_dimension_drift(_make_feeding_dimension("12:31"))
+    string_fields = [
+        result.name,
+        result.expected_time,
+        result.current_time,
+        result.status.value,
+        result.data_mode,
+    ]
+    combined = " ".join(string_fields).lower()
+    for term in _PROHIBITED:
+        assert term not in combined, (
+            f"Prohibited term '{term}' found in RoutineDimension output"
+        )
+
+
+def test_dimension_output_has_no_severity_score_or_alert_fields():
+    result = assess_dimension_drift(_make_feeding_dimension("12:31"))
+    fields = set(RoutineDimension.model_fields)
+    assert "severity" not in fields
+    assert "score" not in fields
+    assert "alert" not in fields

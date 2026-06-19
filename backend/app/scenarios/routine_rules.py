@@ -1,10 +1,12 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from app.scenarios.routine_models import (
     RoutineConsistencyAssessment,
     RoutineConsistencyAssessmentError,
     RoutineConsistencyLabel,
+    RoutineDimension,
+    RoutineDimensionStatus,
     RoutineEventType,
     RoutineReading,
     RoutineReadingLabel,
@@ -62,3 +64,15 @@ def assess_routine_consistency(event: RoutineSnapshotEvent) -> RoutineConsistenc
         ),
         data_mode="synthetic_only",
     )
+
+
+def assess_dimension_drift(dimension: RoutineDimension) -> RoutineDimension:
+    # Same-day comparison only; cross-midnight handling is a future consideration.
+    expected = datetime.strptime(dimension.expected_time, "%H:%M")
+    current = datetime.strptime(dimension.current_time, "%H:%M")
+    threshold_limit = expected + timedelta(minutes=dimension.threshold_minutes)
+    if current > threshold_limit:
+        status = RoutineDimensionStatus.unverified
+    else:
+        status = RoutineDimensionStatus.verified
+    return dimension.model_copy(update={"status": status})
